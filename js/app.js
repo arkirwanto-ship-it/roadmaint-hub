@@ -1,6 +1,6 @@
 'use strict';
 /* ============================================================================
- * RoadMaint Hub v1.1 (arsitektur PRO) — klien SPA statis
+ * RoadMaint Hub v1.2 (arsitektur PRO) — klien SPA statis
  * Dihosting di GitHub Pages. Backend = Google Apps Script REST API (JSON murni):
  *   POST text/plain  ->  window.RM_CONFIG.GAS_URL (berakhiran /exec)
  * Tidak ada google.script.run / HtmlService / iframe. Semua tampilan dirender di klien
@@ -9,7 +9,7 @@
  * ========================================================================== */
 
 const KONFIG_KLIEN = window.RM_CONFIG || {};
-const VERSI_KLIEN = '1.1';
+const VERSI_KLIEN = '1.2';
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const esc = (v) => String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -234,16 +234,14 @@ const Sesi = {
   simpan(token, exp, me) { S.token = token; S.exp = exp; S.me = me; Simpan.set('tok', token); Simpan.set('exp', exp); Simpan.set('me', me); },
   bersih() {
     S.token = null; S.me = null; S.katalog = []; S.ver = null; S.detail = {}; S.pwSementara = ''; S.antrean = null;
-    Simpan.bersihkan(['tema']); Modal.tutupSemua(); PdfCache.bersih();
+    Simpan.bersihkan(); Modal.tutupSemua(); PdfCache.bersih();
   },
   berakhir(pesan) { Sesi.bersih(); S.pesanLogin = pesan || ''; Nav.go('login', {}, { reset: true }); },
   async keluar() { await Api.panggil('keluar', {}, { senyap: true, tulis: true }); Sesi.berakhir('Anda telah keluar.'); }
 };
 
-const Tema = {
-  terap() { document.documentElement.dataset.tema = Simpan.get('tema', 'auto'); },
-  set(t) { Simpan.set('tema', t); Tema.terap(); }
-};
+/** v1.2: hanya mode terang. Logo AlamTri dimuat dari berkas sendiri (img-src 'self'). */
+const LOGO = '<img class="logo-alamtri" src="img/alamtri-geo.png" alt="AlamTri Geo" width="96" height="35">';
 
 const Nav = {
   tumpuk: [],
@@ -293,8 +291,8 @@ const Render = {
     const v = S.view, me = S.me;
     const polos = v === 'login' || (v === 'ganti' && me && me.wajib);
     let kiri;
-    if (v === 'detail') kiri = '<div class="tajuk-merek"><button type="button" class="tbl-ikon tajuk-btn" data-aksi="mundur" aria-label="Kembali">' + ic('kembali', 24) + '</button><span class="tajuk-judul">Detail Dokumen</span></div>';
-    else kiri = '<div class="tajuk-merek"><span class="tajuk-logo">' + ic('alat', 22) + '</span><div><div class="tajuk-judul">RoadMaint <span class="emas">Hub</span></div><div class="tajuk-sub">REPOSITORI DOKUMEN RESMI TAMBANG</div></div></div>';
+    if (v === 'detail') kiri = '<div class="tajuk-merek"><button type="button" class="tbl-ikon tajuk-btn" data-aksi="mundur" aria-label="Kembali">' + ic('kembali', 24) + '</button>' + LOGO + '<span class="tajuk-garis" aria-hidden="true"></span><span class="tajuk-judul">Detail Dokumen</span></div>';
+    else kiri = '<div class="tajuk-merek">' + LOGO + '<span class="tajuk-garis" aria-hidden="true"></span><div><div class="tajuk-judul">RoadMaint <span class="emas">Hub</span></div><div class="tajuk-sub">REPOSITORI DOKUMEN RESMI TAMBANG</div></div></div>';
     const kanan = me && !polos
       ? '<button type="button" class="tajuk-akun" data-aksi="nav" data-arg="akun" aria-label="Akun ' + esc(me.nama) + '"><span class="tajuk-nama">' + esc(String(me.nama).split(' ')[0]) +
         '</span><span class="tajuk-nik">' + esc(me.nik || me.username) + '</span></button><span class="avatar" aria-hidden="true">' + ic('orang', 18) + '</span>'
@@ -695,15 +693,13 @@ Aksi.pdfUnduh = () => { const s = Pdf.aktif; if (s && s.u8) unduhBytes(s.u8, s.n
 // ============================================================================
 Views.akun = {
   html() {
-    const me = S.me || {}, tema = Simpan.get('tema', 'auto');
+    const me = S.me || {};
     const sisa = me.sisa_ganti_pw;
     const ingat = (me.peran === 'SHE' && sisa !== undefined && sisa <= 14) ? '<div class="catatan catatan-review">' + ic('kunciCt', 20) + '<div><strong>Pengingat penggantian berkala.</strong> Password akun bersama SHE wajib diganti ' + (sisa >= 0 ? 'dalam <b>' + sisa + ' hari</b>.' : '<b>(terlambat ' + (-sisa) + ' hari)</b>.') + ' Hubungi Admin untuk prosedurnya.</div></div>' : '';
-    const seg = (v, l) => '<button type="button" role="radio" aria-checked="' + (tema === v) + '" class="seg' + (tema === v ? ' aktif' : '') + '" data-aksi="setTema" data-arg="' + v + '">' + l + '</button>';
     return '<div class="bingkai"><h1 class="judul-1">Akun</h1>' + ingat +
       '<div class="kartu"><div class="profil"><span class="avatar besar">' + ic('orang', 28) + '</span><div><h2 class="judul-2">' + esc(me.nama) + '</h2><div class="meta">' + esc(me.jabatan || '') + '</div></div></div>' +
       '<dl class="meta-daftar">' + barisMeta('Peran', esc(me.peran)) + barisMeta('NIK / Username', esc(me.nik || '-') + ' / ' + esc(me.username)) + (me.lokasi ? barisMeta('Lokasi', esc(me.lokasi)) : '') + (me.shift ? barisMeta('Shift', esc(me.shift)) : '') +
       barisMeta('Sesi berakhir', S.exp ? waktuIso(S.exp) : '-') + '</dl></div>' +
-      '<div class="kartu"><h2 class="judul-2">Tampilan</h2><div class="seg-grup" role="radiogroup" aria-label="Tema tampilan">' + seg('auto', 'Ikuti perangkat') + seg('terang', 'Terang') + seg('gelap', 'Gelap') + '</div></div>' +
       '<div class="kartu"><h2 class="judul-2">Pasang di layar utama</h2><p class="teks-lembut" id="info-pasang">Pasang RoadMaint Hub agar terbuka seperti aplikasi dari layar utama. Android (Chrome): tombol di bawah atau menu ⋮ → Pasang aplikasi. iPhone (Safari): tombol Bagikan → Tambahkan ke Layar Utama.</p>' +
       '<button type="button" class="tbl tbl-sekunder tbl-blok" id="btn-pasang" data-aksi="pasang" hidden>' + ic('unduh', 20) + 'Pasang Aplikasi</button></div>' +
       '<button type="button" class="tbl tbl-sekunder tbl-blok" data-aksi="gantiSandi">' + ic('kunci', 20) + 'Ubah Kata Sandi</button>' +
@@ -713,7 +709,6 @@ Views.akun = {
   pasang() { if (window._pasangTunda) $('#btn-pasang').hidden = false; }
 };
 function waktuIso(ms) { const d = new Date(ms); return tglID(tglLokal(d)) + ', ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
-Aksi.setTema = (el) => { Tema.set(el.dataset.arg); Render.semua(); };
 Aksi.gantiSandi = () => { S.pwSementara = ''; Nav.go('ganti', {}, { reset: true }); };
 Aksi.pasang = async () => {
   const p = window._pasangTunda; if (!p) return;
@@ -1229,7 +1224,7 @@ async function muatAwal(opsi) {
 //  BOOT
 // ============================================================================
 function mulai() {
-  Tema.terap();
+  Simpan.hapus('tema');                                          // v1.2: mode gelap dihapus, buang pilihan tema lama
   Simpan.hapus('ba');                                            // v1.1: menu Bahan Ajar dihapus, buang cache lamanya
   const tok = Simpan.get('tok', null), exp = Simpan.get('exp', 0), me = Simpan.get('me', null);
   if (tok && me && exp > Date.now()) {
@@ -1240,7 +1235,7 @@ function mulai() {
     if (me.wajib) Nav.go('ganti', {}, { reset: true });
     else { Nav.go('katalog', {}, { reset: true }); muatAwal({ senyap: true }); }     // render cache dulu, segarkan di belakang
   } else {
-    Simpan.bersihkan(['tema']);
+    Simpan.bersihkan();
     Nav.go('login', {}, { reset: true });
   }
 }
