@@ -1,6 +1,6 @@
 'use strict';
 /* ============================================================================
- * RoadMaint Hub v1.4 (arsitektur PRO) — klien SPA statis
+ * RoadMaint Hub v1.5 (arsitektur PRO) — klien SPA statis
  * Dihosting di GitHub Pages. Backend = Google Apps Script REST API (JSON murni):
  *   POST text/plain  ->  window.RM_CONFIG.GAS_URL (berakhiran /exec)
  * Tidak ada google.script.run / HtmlService / iframe. Semua tampilan dirender di klien
@@ -9,7 +9,7 @@
  * ========================================================================== */
 
 const KONFIG_KLIEN = window.RM_CONFIG || {};
-const VERSI_KLIEN = '1.4';
+const VERSI_KLIEN = '1.5';
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const esc = (v) => String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -42,7 +42,7 @@ const Simpan = (() => {
 const S = {
   token: null, exp: 0, me: null, ver: null, katalog: [], konfig: { hari_eskalasi: 90, hari_pengingat: 30, maks_ukuran_pdf_mb: 15, instansi: '' },
   hariServer: null, sinkronAt: 0, jumlahAntrean: 0, view: 'login', params: {}, cari: '', kat: 'semua', st: 'semua',
-  detail: {}, pwSementara: '', terhubung: null, antrean: null, dash: null, antreanTab: 'antrian', kelolaTab: 'akun'
+  detail: {}, pwSementara: '', terhubung: null, antrean: null, dash: null, dashGalat: null, antreanTab: 'antrian', kelolaTab: 'akun'
 };
 
 // ---------- tanggal ----------
@@ -234,7 +234,7 @@ const Aksi = {};
 const Sesi = {
   simpan(token, exp, me) { S.token = token; S.exp = exp; S.me = me; Simpan.set('tok', token); Simpan.set('exp', exp); Simpan.set('me', me); },
   bersih() {
-    S.token = null; S.me = null; S.katalog = []; S.ver = null; S.detail = {}; S.pwSementara = ''; S.antrean = null; S.dash = null;
+    S.token = null; S.me = null; S.katalog = []; S.ver = null; S.detail = {}; S.pwSementara = ''; S.antrean = null; S.dash = null; S.dashGalat = null;
     Simpan.bersihkan(); Modal.tutupSemua(); PdfCache.bersih();
   },
   berakhir(pesan) { Sesi.bersih(); S.pesanLogin = pesan || ''; Nav.go('login', {}, { reset: true }); },
@@ -972,13 +972,30 @@ function barisPrioritas(x, i) {
     '<div class="angka"><b class="' + (kritis ? '' : 'amber') + '">' + esc(x.hari_terlambat) + ' hari</b><small>' + (kritis ? 'Kritis' : 'Perlu Review') + ' · dibuka ' + esc(x.dibuka_30) + '× / 30 hr</small></div>' +
     '<button type="button" class="tbl ' + (i === 0 ? 'tbl-utama' : 'tbl-sekunder') + ' tbl-kecil" data-aksi="daftarkan" data-kode="' + esc(x.kode) + '">Perbarui</button></div>';
 }
+/** v1.5: pengganti kerangka bila data Dashboard gagal dimuat. "Aksi tidak dikenal" = backend belum v1.4 (aksi dashboard belum ada). */
+function kartuGalatDash(g) {
+  let judul, isi;
+  if (g.kode === 'AKSI') {
+    judul = 'Server belum mendukung Dashboard';
+    isi = 'Aplikasi di perangkat ini versi ' + VERSI_KLIEN + ', sedangkan server masih versi ' + (S.v || 'lama') + '. Admin perlu memperbarui backend ke v1.4 atau lebih baru: ganti Kode.gs dan Dokumen.gs, lalu Deploy → Kelola deployment → Versi baru. Menu lain tetap bisa dipakai.';
+  } else if (g.kode === 'JARINGAN') {
+    judul = 'Tidak dapat terhubung ke server'; isi = g.pesan || 'Periksa sinyal lalu coba lagi.';
+  } else if (g.kode === 'KONFIG') {
+    judul = 'Alamat server belum diisi'; isi = g.pesan || 'Isi GAS_URL pada js/config.js.';
+  } else {
+    judul = 'Dashboard gagal dimuat'; isi = g.pesan || 'Coba lagi beberapa saat lagi.';
+  }
+  return '<div class="rk-temuan rk-review" role="alert">' + ic('awas', 26) + '<div><h2>' + esc(judul) + '</h2><p>' + esc(isi) + '</p>' +
+    '<div class="aksi-baris rk-galat-aksi"><button type="button" class="tbl tbl-utama tbl-kecil" data-aksi="segarkanDash">' + ic('segarkan', 18) + 'Coba lagi</button>' +
+    '<button type="button" class="tbl tbl-sekunder tbl-kecil" data-aksi="nav" data-arg="katalog">' + ic('buku', 18) + 'Buka Dokumen</button></div></div></div>';
+}
 const barisDaftar = (label, nilai, kls) => '<div><span>' + label + '</span><b' + (kls ? ' class="' + kls + '"' : '') + '>' + nilai + '</b></div>';
 Views.dashboard = {
   html() {
     const D = S.dash;
-    const kepala = '<div class="rk-kepala"><div><h1 class="judul-1">Dashboard</h1><p class="teks-lembut">' + (D ? 'Kondisi dokumen per ' + esc(waktuID(D.waktu)) : 'Memuat data…') + '</p></div>' +
+    const kepala = '<div class="rk-kepala"><div><h1 class="judul-1">Dashboard</h1><p class="teks-lembut">' + (D ? 'Kondisi dokumen per ' + esc(waktuID(D.waktu)) : (S.dashGalat ? 'Data belum tersedia' : 'Memuat data…')) + '</p></div>' +
       '<button type="button" class="tbl tbl-sekunder tbl-kecil" data-aksi="segarkanDash">' + ic('segarkan', 18) + 'Segarkan</button></div>';
-    if (!D) return '<div class="bingkai">' + kepala + rangkaKartu(3) + '</div>';
+    if (!D) return '<div class="bingkai">' + kepala + (S.dashGalat ? kartuGalatDash(S.dashGalat) : rangkaKartu(3)) + '</div>';
     const a = D.angka, t = temuanDash(D);
     const petakD = (judul, n, kls, sub) => '<div class="petak ' + kls + '"><div class="petak-judul">' + judul + '</div><div class="petak-angka">' + n + '</div><div class="petak-sub">' + sub + '</div></div>';
     let h = '<div class="bingkai">' + kepala +
@@ -1007,8 +1024,10 @@ Views.dashboard = {
   segarkan() { if (S.view === 'dashboard') { const y = window.scrollY; Render.semua(); window.scrollTo(0, y); } },
   async muat() {
     const r = await Api.panggil('dashboard', {}, { senyap: true });
-    if (r.success) { S.dash = r.data; Views.dashboard.segarkan(); }
-    else if (S.view === 'dashboard') { if (r.kode === 'SESI') Api._galatGlobal(r); else toast(r.message, 'galat'); }
+    if (r.success) { S.dash = r.data; S.dashGalat = null; Views.dashboard.segarkan(); return r; }
+    if (r.kode === 'SESI') { Api._galatGlobal(r); return r; }
+    if (S.dash) { if (S.view === 'dashboard') toast(r.message, 'galat'); return r; }   // data lama tetap tampil, cukup beri tahu
+    S.dashGalat = { kode: r.kode, pesan: r.message }; Views.dashboard.segarkan();   // v1.5: jangan biarkan kerangka menggantung
     return r;
   }
 };
