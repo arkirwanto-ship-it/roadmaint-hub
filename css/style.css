@@ -1,5 +1,5 @@
 /* ============================================================================
-   RoadMaint Hub v1.2 — palet korporat biru-petrol (diambil dari materi visual AlamTri:
+   RoadMaint Hub v1.4 — palet korporat biru-petrol (diambil dari materi visual AlamTri:
    #023A53 petrol, #074962 petrol muda, #E8A846 oranye aksen, #1E7E73 hijau-teal, putih).
    Tipografi formal: IBM Plex Sans (judul + isi), IBM Plex Mono (kode/checksum).
    Kontras diukur dengan rumus WCAG: semua pasangan teks utama >= 4.5:1. v1.2: hanya mode terang.
@@ -210,6 +210,7 @@ fieldset.kelompok { border: 0; padding: 0; margin: 0; } fieldset.kelompok legend
 .petak-sub { font-size: 14px; line-height: 18px; color: var(--lembut); }
 .petak.hijau .petak-angka { color: var(--resmi-teks); } .petak.merah .petak-angka { color: var(--kritis-teks); } .petak.amber .petak-angka { color: var(--review-teks); }
 .grid-kartu { display: grid; grid-template-columns: 1fr; gap: 12px; }
+#kelola-isi { display: flex; flex-direction: column; gap: 14px; }   /* v1.3: jarak antar-blok di halaman Pengaturan */
 .cip-baris.gulir { margin: 0 -16px; }
 .nilai-konfig { background: var(--dalam); border-radius: 6px; padding: 6px 10px; }
 .daftar-galat, .daftar-log { list-style: none; display: flex; flex-direction: column; gap: 8px; margin-top: 8px; } .daftar-log li { padding: 8px 0; border-bottom: 1px solid var(--garis); }
@@ -264,6 +265,34 @@ fieldset.kelompok { border: 0; padding: 0; margin: 0; } fieldset.kelompok legend
 .slip-baris { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; } .mono.besar { font-size: 20px; letter-spacing: .04em; } .slip-kaki { font-size: 13px; line-height: 17px; color: var(--lembut); }
 
 
+/* ---------- dashboard (v1.4) ---------- */
+.rk-kepala { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.tbl-kecil { min-height: 40px; padding: 0 14px; font-size: 14px; }
+.rk-temuan { display: flex; gap: 14px; align-items: flex-start; border: 1px solid var(--garis); border-left: 5px solid var(--garis); border-radius: 0 10px 10px 0; padding: 16px 18px; background: var(--permukaan); }
+.rk-temuan h2 { font: 700 19px/27px var(--huruf); } .rk-temuan p { color: var(--tinta); margin-top: 2px; }
+.rk-kritis { background: var(--kritis-bg); border-color: var(--kritis); } .rk-kritis h2, .rk-kritis .ic { color: var(--kritis-teks); }
+.rk-review { background: var(--review-bg); border-color: var(--review); } .rk-review h2, .rk-review .ic { color: var(--review-teks); }
+.rk-ok { background: var(--resmi-bg); border-color: var(--resmi); } .rk-ok h2, .rk-ok .ic { color: var(--resmi-teks); }
+.rk-info .ic { color: var(--primer2); }
+.rk-angka { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.rk-angka .petak:first-child { grid-column: 1 / -1; }
+.rk-angka .petak { border-top: 4px solid var(--garis); }
+.rk-angka .petak.hijau { border-top-color: var(--resmi); } .rk-angka .petak.merah { border-top-color: var(--kritis); } .rk-angka .petak.amber { border-top-color: var(--review); }
+.rk-dua, .rk-tiga { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.rk-baris { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--garis); }
+.rk-baris > .tbl { grid-column: 1 / -1; }
+.rk-tautan { background: none; border: 0; padding: 0; text-align: left; color: inherit; display: block; min-width: 0; }
+.rk-tautan .kode { display: block; } .rk-tautan .judul { font-weight: 600; } .rk-tautan:hover .judul { text-decoration: underline; }
+.rk-baris .angka { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rk-baris .angka b { display: block; font-size: 18px; color: var(--kritis-teks); } .rk-baris .angka b.amber { color: var(--review-teks); }
+.rk-baris .angka small { color: var(--lembut); font-size: 13px; }
+.rk-kat { display: grid; gap: 14px; } .rk-kat .baris-antara span:last-child { color: var(--lembut); font-size: 14px; }
+.rk-bar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--dalam); margin-top: 6px; } .rk-bar i { display: block; height: 100%; width: 0; }
+.rk-s-resmi { background: var(--resmi); } .rk-s-review { background: var(--review); } .rk-s-kritis { background: var(--kritis); } .rk-s-menunggu { background: var(--arsip); }
+.rk-legenda { display: flex; flex-wrap: wrap; gap: 6px 16px; } .rk-legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.rk-daftar { display: grid; } .rk-daftar > div { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--garis); font-size: 15px; }
+.rk-daftar > div:first-child { border-top: 0; } .rk-daftar b.amber { color: var(--review-teks); } .rk-daftar b.merah { color: var(--kritis-teks); }
+
 /* ============================================================================
    TAMPILAN WEB (>= 1024px): navigasi samping, konten lebih lebar dan lebih besar
    ========================================================================== */
@@ -287,6 +316,8 @@ fieldset.kelompok { border: 0; padding: 0; margin: 0; } fieldset.kelompok legend
   .nav-label { font-size: 16px; line-height: 20px; text-align: left; font-weight: 500; }
   .nav-item.aktif .nav-label { font-weight: 600; }
   .nav-lencana { position: static; margin-left: auto; order: 3; }
+  .nav-item.nav-akhir { margin-top: auto; }                 /* v1.3: Pengaturan & Akun menempel di dasar navigasi samping */
+  .nav-bawah { padding-bottom: 24px; }
   body.ada-nav #app { padding-bottom: 32px; padding-left: var(--lebar-samping); }
   .toast { bottom: 32px; left: calc(50% + var(--lebar-samping) / 2); }
 
@@ -318,6 +349,9 @@ fieldset.kelompok { border: 0; padding: 0; margin: 0; } fieldset.kelompok legend
   body[data-view="antrean"] #isi-antrean > .kosong { grid-column: 1 / -1; }
   .petak-angka { font-size: 34px; line-height: 42px; }
   .modal-kartu { max-width: 760px; }
+  .rk-angka { grid-template-columns: repeat(5, minmax(0, 1fr)); } .rk-angka .petak:first-child { grid-column: auto; }
+  .rk-dua { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); } .rk-tiga { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rk-baris { grid-template-columns: minmax(0, 1fr) auto auto; } .rk-baris > .tbl { grid-column: auto; }
   .modal-isi { padding: 24px; }
 }
 @media (min-width: 1500px) {
