@@ -274,6 +274,7 @@ fieldset.kelompok { border: 0; padding: 0; margin: 0; } fieldset.kelompok legend
 .rk-review { background: var(--review-bg); border-color: var(--review); } .rk-review h2, .rk-review .ic { color: var(--review-teks); }
 .rk-ok { background: var(--resmi-bg); border-color: var(--resmi); } .rk-ok h2, .rk-ok .ic { color: var(--resmi-teks); }
 .rk-info .ic { color: var(--primer2); }
+.rk-galat-aksi { margin-top: 12px; } .rk-galat-aksi > .tbl { flex: 0 1 auto; }
 .rk-angka { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .rk-angka .petak:first-child { grid-column: 1 / -1; }
 .rk-angka .petak { border-top: 4px solid var(--garis); }
