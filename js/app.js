@@ -9,7 +9,7 @@
  * ========================================================================== */
 
 const KONFIG_KLIEN = window.RM_CONFIG || {};
-const VERSI_KLIEN = '1.6';
+const VERSI_KLIEN = '1.7';
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const esc = (v) => String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -242,6 +242,7 @@ const Sesi = {
 };
 
 /** v1.2: hanya mode terang. Logo AlamTri dimuat dari berkas sendiri (img-src 'self'). */
+const LOGO_RM = '<img src="./icons/icon-192.png" width="56" height="56" alt="" class="masuk-logo-img">';   // v1.7: logo RoadMaint Hub (ikon aplikasi) di panel merek halaman masuk
 const LOGO = '<img class="logo-alamtri" src="img/alamtri-geo.png" alt="AlamTri Geo" width="96" height="35">';
 
 const Nav = {
@@ -379,23 +380,33 @@ Aksi.buka = (el) => Nav.go('detail', { id: el.dataset.arg });
 Views.login = {
   html() {
     const pesan = S.pesanLogin ? '<div class="catatan catatan-info" role="status">' + ic('info', 20) + '<div>' + esc(S.pesanLogin) + '</div></div>' : '';
-    return '<div class="bingkai">' +
+    const kat = [['ceklis', 'Instruksi Kerja (IK)', 'Langkah kerja baku tiap aktivitas perawatan jalan'], ['perisai', 'Job Safety Analysis (JSA)', 'Identifikasi bahaya dan pengendaliannya'], ['penggaris', 'Standard Parameter', 'Acuan ukuran dan toleransi Road Maintenance']];
+    return '<div class="masuk">' +
+      '<aside class="masuk-merek" aria-label="Tentang RoadMaint Hub"><div class="masuk-merek-isi">' +
+      '<div class="masuk-logo">' + LOGO_RM + '<span class="masuk-logo-teks">RoadMaint <span class="emas">Hub</span></span></div>' +
+      '<div class="masuk-eyebrow">' + ic('perisaiCek', 16) + 'Otoritas Dokumen Operasional Road Maintenance</div>' +
+      '<h2 class="masuk-slogan">Satu sumber resmi untuk dokumen Road Maintenance.</h2>' +
+      '<ul class="masuk-fitur">' + kat.map((k) => '<li><span class="masuk-fitur-ikon">' + ic(k[0], 20) + '</span><span><b>' + k[1] + '</b><small>' + k[2] + '</small></span></li>').join('') + '</ul></div>' +
+      '<p class="masuk-instansi">' + esc(S.konfig.instansi || 'Produksi Hauling – Road Maintenance') + '</p></aside>' +
+      '<div class="masuk-panel"><div class="masuk-form">' +
       '<div class="status-server" id="status-server"><span class="titik"></span><span id="status-server-teks">Menghubungi server…</span><span class="versi">v' + VERSI_KLIEN + '</span></div>' +
-      '<div class="bagian"><div class="atas-kecil">' + ic('perisaiCek', 18) + 'OTORITAS DOKUMEN OPERASIONAL</div><h1 class="judul-1">Masuk Portal Dokumen</h1>' +
+      '<div class="bagian"><h1 class="judul-1">Masuk Portal Dokumen</h1>' +
       '<p class="teks-lembut">Akses resmi Instruksi Kerja (IK), Job Safety Analysis (JSA), dan Standard Parameter Road Maintenance.</p></div>' + pesan +
-      '<div class="catatan catatan-review">' + ic('kunciCt', 22) + '<div><strong>Kebijakan Keamanan Berlaku</strong><br>Akun terkunci otomatis 15 menit jika 5 kali berturut-turut gagal masuk. Masa aktif sesi kerja adalah 8 jam.</div></div>' +
-      '<div class="kartu"><form data-kirim="masuk" novalidate>' +
+      '<div class="kartu kartu-masuk"><form data-kirim="masuk" novalidate>' +
       '<div class="bidang"><label for="username"><span>Username / NIK Tambang</span><span class="wajib">Wajib diisi</span></label>' +
       '<div class="isian-ikon">' + ic('orang', 20) + '<input id="username" name="username" type="text" inputmode="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Contoh: OP-7721 atau budi.s" required></div></div>' +
       '<div class="bidang"><label for="password"><span>Kata Sandi Lapangan</span><span class="wajib">Sensitif huruf</span></label>' +
       '<div class="isian-ikon">' + ic('kunci', 20) + '<input id="password" name="password" type="password" autocomplete="current-password" placeholder="Masukkan kata sandi…" required>' +
       '<button type="button" class="mata" data-aksi="lihatSandi" data-arg="password" aria-label="Tampilkan atau sembunyikan kata sandi">' + ic('mata', 20) + '</button></div></div>' +
       '<div class="galat-inline" id="login-galat" role="alert" hidden></div>' +
-      '<button type="submit" class="tbl tbl-utama tbl-blok">' + ic('keluar', 20) + 'Masuk Akun</button></form>' +
-      '<div class="catatan catatan-info kotak-info">' + ic('info', 20) + '<div>Lupa kata sandi atau akun terkunci? Hubungi <b>Admin Lapangan</b> atau <b>Pengawas K3/SHE Pit</b>. Pendaftaran pengguna dilakukan terpusat demi kepatuhan audit.</div></div></div>' +
-      '<p class="kaki">' + esc(S.konfig.instansi || 'Produksi Hauling – Road Maintenance') + '</p></div>';
+      '<button type="submit" class="tbl tbl-utama tbl-blok">' + ic('keluar', 20) + 'Masuk Akun</button></form></div>' +
+      '<ul class="masuk-aturan">' +
+      '<li>' + ic('kunciCt', 18) + '<span><b>Kebijakan keamanan:</b> akun terkunci 15 menit setelah 5 kali gagal masuk berturut-turut. Sesi kerja berlaku 8 jam.</span></li>' +
+      '<li>' + ic('info', 18) + '<span>Lupa kata sandi atau akun terkunci? Hubungi <b>Admin Lapangan</b> atau <b>Pengawas K3/SHE Pit</b>. Pendaftaran pengguna dilakukan terpusat demi kepatuhan audit.</span></li></ul>' +
+      '</div></div></div>';
   },
   pasang() {
+    pasLogoMasuk(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(pasLogoMasuk);
     S.pesanLogin = '';
     Api.panggil('ping', {}, { senyap: true, tulis: true }).then((r) => {
       const el = $('#status-server'); if (!el) return;
@@ -404,6 +415,16 @@ Views.login = {
     });
   }
 };
+/** v1.7: lebar logo RoadMaint Hub (ikon + tulisan) disamakan dengan lebar label di bawahnya, diskalakan proporsional
+ *  lewat font-size (semua ukuran logo dalam satuan em). Dihitung ulang saat font selesai dimuat dan saat layar berubah. */
+function pasLogoMasuk() {
+  const lg = $('.masuk-logo'), eb = $('.masuk-eyebrow');
+  if (!lg || !eb || !lg.getBoundingClientRect || typeof getComputedStyle !== 'function') return;
+  lg.style.fontSize = '';
+  const t = eb.getBoundingClientRect().width, w = lg.getBoundingClientRect().width;
+  if (t > 0 && w > 0) lg.style.fontSize = (parseFloat(getComputedStyle(lg).fontSize) * t / w).toFixed(2) + 'px';
+}
+if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('resize', () => { if (S.view === 'login') pasLogoMasuk(); });
 Aksi.lihatSandi = (el) => {
   const i = $('#' + el.dataset.arg); if (!i) return;
   const buka = i.type === 'password'; i.type = buka ? 'text' : 'password'; el.innerHTML = ic(buka ? 'mataCoret' : 'mata', 20);
@@ -946,6 +967,8 @@ Aksi.pdfPilih = (el) => {
 //  DASHBOARD (v1.4; v1.6 tanpa kartu Akun & Sistem) — SHE & Admin. Halaman awal mereka; Pengguna tetap mendarat di Katalog.
 //  Semua angka dari aksi "dashboard" (satu panggilan). Status selalu ditulis sebagai teks.
 // ============================================================================
+/** v1.7: sapaan menurut jam perangkat (WIB/WITA/WIT mengikuti perangkat). */
+function sapaan() { const j = new Date().getHours(); return j < 11 ? 'Selamat pagi' : j < 15 ? 'Selamat siang' : j < 18 ? 'Selamat sore' : 'Selamat malam'; }
 function beranda() { return adalahSHE() ? 'dashboard' : 'katalog'; }
 function pergiBeranda() { const b = beranda(); Nav.go(b, {}, { reset: true }); if (b === 'dashboard') Views.dashboard.muat(); }
 
@@ -968,7 +991,7 @@ function batangKat(nama, k) {
 }
 function barisPrioritas(x, i) {
   const kritis = x.status.indexOf('Kritis') > 0;
-  return '<div class="rk-baris"><button type="button" class="rk-tautan" data-aksi="buka" data-arg="' + esc(x.id) + '"><span class="kode">' + esc(x.kode) + '</span><span class="judul">' + esc(x.judul) + '</span></button>' +
+  return '<div class="rk-baris"><span class="rk-urut' + (kritis ? ' merah' : ' amber') + '" aria-hidden="true">' + (i + 1) + '</span><button type="button" class="rk-tautan" data-aksi="buka" data-arg="' + esc(x.id) + '"><span class="kode">' + esc(x.kode) + '</span><span class="judul">' + esc(x.judul) + '</span></button>' +
     '<div class="angka"><b class="' + (kritis ? '' : 'amber') + '">' + esc(x.hari_terlambat) + ' hari</b><small>' + (kritis ? 'Kritis' : 'Perlu Review') + ' · dibuka ' + esc(x.dibuka_30) + '× / 30 hr</small></div>' +
     '<button type="button" class="tbl ' + (i === 0 ? 'tbl-utama' : 'tbl-sekunder') + ' tbl-kecil" data-aksi="daftarkan" data-kode="' + esc(x.kode) + '">Perbarui</button></div>';
 }
@@ -989,18 +1012,19 @@ function kartuGalatDash(g) {
     '<div class="aksi-baris rk-galat-aksi"><button type="button" class="tbl tbl-utama tbl-kecil" data-aksi="segarkanDash">' + ic('segarkan', 18) + 'Coba lagi</button>' +
     '<button type="button" class="tbl tbl-sekunder tbl-kecil" data-aksi="nav" data-arg="katalog">' + ic('buku', 18) + 'Buka Dokumen</button></div></div></div>';
 }
+
 Views.dashboard = {
   html() {
     const D = S.dash;
-    const kepala = '<div class="rk-kepala"><div><h1 class="judul-1">Dashboard</h1><p class="teks-lembut">' + (D ? 'Kondisi dokumen per ' + esc(waktuID(D.waktu)) : (S.dashGalat ? 'Data belum tersedia' : 'Memuat data…')) + '</p></div>' +
+    const kepala = '<div class="rk-kepala"><div>' + (S.me ? '<div class="rk-sapa">' + esc(sapaan()) + ', ' + esc(String(S.me.nama).split(' ')[0]) + '</div>' : '') + '<h1 class="judul-1">Dashboard</h1><p class="teks-lembut">' + (D ? 'Kondisi dokumen per ' + esc(waktuID(D.waktu)) : (S.dashGalat ? 'Data belum tersedia' : 'Memuat data…')) + '</p></div>' +
       '<button type="button" class="tbl tbl-sekunder tbl-kecil" data-aksi="segarkanDash">' + ic('segarkan', 18) + 'Segarkan</button></div>';
     if (!D) return '<div class="bingkai">' + kepala + (S.dashGalat ? kartuGalatDash(S.dashGalat) : rangkaKartu(3)) + '</div>';
     const a = D.angka, t = temuanDash(D);
-    const petakD = (judul, n, kls, sub) => '<div class="petak ' + kls + '"><div class="petak-judul">' + judul + '</div><div class="petak-angka">' + n + '</div><div class="petak-sub">' + sub + '</div></div>';
+    const petakD = (judul, n, kls, sub, ikon) => '<div class="petak ' + kls + '"><div class="petak-kepala"><span class="petak-judul">' + judul + '</span><span class="petak-ikon">' + ic(ikon, 18) + '</span></div><div class="petak-angka">' + n + '</div><div class="petak-sub">' + sub + '</div></div>';
     let h = '<div class="bingkai">' + kepala +
       '<div class="rk-temuan rk-' + t.kls + '" role="status">' + ic(t.ikon, 26) + '<div><h2>' + esc(t.judul) + '</h2>' + (t.isi ? '<p>' + esc(t.isi) + '</p>' : '') + '</div></div>' +
-      '<div class="rk-angka">' + petakD('Resmi', a.resmi, 'hijau', 'berlaku') + petakD('Jatuh tempo ≤' + D.hari_pengingat + ' hari', a.jatuh_tempo, '', 'perlu disiapkan') +
-      petakD('Perlu Review', a.review, 'amber', '1–' + D.hari_eskalasi + ' hari terlambat') + petakD('Kritis', a.kritis, 'merah', '>' + D.hari_eskalasi + ' hari, eskalasi terkirim') + petakD('Menunggu terbit', a.menunggu, '', 'di Antrean') + '</div>' +
+      '<div class="rk-angka">' + petakD('Resmi', a.resmi, 'hijau', 'berlaku', 'cek') + petakD('Jatuh tempo ≤' + D.hari_pengingat + ' hari', a.jatuh_tempo, 'biru', 'perlu disiapkan', 'jam') +
+      petakD('Perlu Review', a.review, 'amber', '1–' + D.hari_eskalasi + ' hari terlambat', 'pasir') + petakD('Kritis', a.kritis, 'merah', '>' + D.hari_eskalasi + ' hari, eskalasi terkirim', 'awas') + petakD('Menunggu terbit', a.menunggu, 'abu', 'di Antrean', 'berkas') + '</div>' +
       '<div class="rk-dua"><section class="kartu"><div class="baris-antara"><h2 class="judul-2">Tindakan prioritas</h2><span class="teks-lembut kecil">urut: hari terlambat × dibuka</span></div>' +
       (D.prioritas.length ? D.prioritas.map(barisPrioritas).join('') + (D.jumlah_prioritas > D.prioritas.length ? '<p class="kecil teks-lembut">…dan ' + (D.jumlah_prioritas - D.prioritas.length) + ' dokumen lain. Lihat menu Antrean → Perlu Review.</p>' : '')
         : '<div class="kosong">' + ic('cek', 32) + '<p>Tidak ada dokumen yang lewat masa berlaku.</p></div>') +
