@@ -1,6 +1,6 @@
 'use strict';
 /* ============================================================================
- * RoadMaint Hub v1.5 (arsitektur PRO) — klien SPA statis
+ * RoadMaint Hub v1.6 (arsitektur PRO) — klien SPA statis
  * Dihosting di GitHub Pages. Backend = Google Apps Script REST API (JSON murni):
  *   POST text/plain  ->  window.RM_CONFIG.GAS_URL (berakhiran /exec)
  * Tidak ada google.script.run / HtmlService / iframe. Semua tampilan dirender di klien
@@ -9,7 +9,7 @@
  * ========================================================================== */
 
 const KONFIG_KLIEN = window.RM_CONFIG || {};
-const VERSI_KLIEN = '1.5';
+const VERSI_KLIEN = '1.6';
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const esc = (v) => String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -567,7 +567,7 @@ Views.detail = {
     const riw = det ? '<ol class="garis-waktu">' + det.riwayat.map((r) => itemRiwayat(r, d)).join('') + '</ol>' : '<div class="kartu rangka-kartu"><div class="rangka r1"></div><div class="rangka r2"></div></div>';
     return '<div class="bingkai">' + banner + '<div class="detail-tata"><div class="kartu kartu-detail' + (e.kritis ? ' kartu-kritis' : (e.lewat ? ' kartu-review' : '')) + '">' +
       '<div class="baris-antara">' + lencanaKat(d.kategori) + lencanaStatus(d) + '</div>' +
-      '<div class="kode-baris"><span class="label">KODE DOKUMEN:</span><span class="kode-kotak">' + esc(d.kode) + '</span></div>' +
+      '<div class="kode-baris"><span class="label">NOMOR DOKUMEN:</span><span class="kode-kotak">' + esc(d.kode) + '</span></div>' +
       '<h1 class="judul-1 rata-kiri">' + esc(d.judul) + '</h1><dl class="meta-daftar">' +
       barisMeta('Versi Dokumen', 'Versi ' + esc(d.versi)) + barisMeta('Tanggal Berlaku', tglID(d.tanggal_berlaku)) +
       barisMeta('Jatuh Tempo', tglID(d.jatuh_tempo), e.lewat ? 'merah' : '') +
@@ -893,7 +893,7 @@ Aksi.daftarkan = async (el) => {
       : '<div class="catatan catatan-info">' + ic('info', 20) + '<div>Tidak ada PDF baru di folder <b>Antrian/</b>. Unggah PDF dari perangkat di bawah, atau letakkan file di Drive lalu buka kembali dialog ini.</div></div>') +
       bidang('d-pdf', 'Unggah PDF dari perangkat (maks ' + (S.konfig.maks_ukuran_pdf_mb || 15) + ' MB)', '<input id="d-pdf" type="file" accept="application/pdf" data-ubah="pdfPilih" class="isian">', '<span id="d-pdf-info">Opsional. Jika diisi, menggantikan pilihan file di atas.</span>') +
       '<datalist id="dl-kode">' + daftarKode + '</datalist>' +
-      bidang('d-kode', 'Kode dokumen', input('d-kode', 'kode', '', { wajib: true, maks: 40, list: 'dl-kode', ph: 'IK-RM-014' }), '<span id="d-info">Kode baru = dokumen baru. Kode yang sudah ada = versi pengganti.</span>') +
+      bidang('d-kode', 'Nomor dokumen', input('d-kode', 'kode', '', { wajib: true, maks: 60, list: 'dl-kode', ph: 'MACO/PRH/23/INK/005' }), '<span id="d-info">Ikuti nomor dokumen resmi. Nomor baru = dokumen baru; nomor yang sudah ada = versi pengganti.</span>') +
       bidang('d-judul', 'Judul dokumen', input('d-judul', 'judul', '', { wajib: true, maks: 200 })) +
       bidang('d-kat', 'Kategori', '<select id="d-kat" name="kategori" class="isian">' + pilihan([['IK', 'IK — Instruksi Kerja'], ['JSA', 'JSA — Job Safety Analysis'], ['Parameter', 'Parameter — Standar Teknis'], ['Materi', 'Materi Pembelajaran']], 'IK') + '</select>') +
       bidang('d-kw', 'Kata kunci pencarian (opsional)', input('d-kw', 'kata_kunci', '', { maks: 200 })) +
@@ -903,7 +903,7 @@ Aksi.daftarkan = async (el) => {
       '<div id="d-terbit" hidden><div class="label langkah-judul">DATA PERSETUJUAN UNTUK PENERBITAN</div>' + htmlPersetujuan(hariIni()) + '</div>',
     pasang: (f) => { pasangHitungJt(f); Aksi.hitungJt(f); $('#d-kode', f).addEventListener('input', () => {
       const d = S.katalog.find((x) => String(x.kode).toUpperCase() === f.querySelector('#d-kode').value.trim().toUpperCase()), info = $('#d-info', f);
-      if (d) { $('#d-judul', f).value = d.judul; $('#d-kat', f).value = d.kategori; $('#d-kat', f).disabled = true; info.innerHTML = '<b>Versi pengganti:</b> v' + d.versi + ' → v' + (Number(d.versi) + 1); } else { $('#d-kat', f).disabled = false; info.textContent = 'Kode baru = dokumen baru.'; }
+      if (d) { $('#d-judul', f).value = d.judul; $('#d-kat', f).value = d.kategori; $('#d-kat', f).disabled = true; info.innerHTML = '<b>Versi pengganti:</b> v' + d.versi + ' → v' + (Number(d.versi) + 1); } else { $('#d-kat', f).disabled = false; info.textContent = 'Nomor baru = dokumen baru.'; }
     });
     if (el && el.dataset && el.dataset.kode) { const k = $('#d-kode', f); k.value = el.dataset.kode; k.dispatchEvent(new Event('input')); const c = $('#d-cat', f); if (c) setTimeout(() => c.focus({ preventScroll: false }), 80); }   // v1.4: dari tombol Perbarui di Dashboard
     },
@@ -943,7 +943,7 @@ Aksi.pdfPilih = (el) => {
 };
 
 // ============================================================================
-//  DASHBOARD (v1.4) — SHE & Admin. Halaman awal mereka; Pengguna tetap mendarat di Katalog.
+//  DASHBOARD (v1.4; v1.6 tanpa kartu Akun & Sistem) — SHE & Admin. Halaman awal mereka; Pengguna tetap mendarat di Katalog.
 //  Semua angka dari aksi "dashboard" (satu panggilan). Status selalu ditulis sebagai teks.
 // ============================================================================
 function beranda() { return adalahSHE() ? 'dashboard' : 'katalog'; }
@@ -989,7 +989,6 @@ function kartuGalatDash(g) {
     '<div class="aksi-baris rk-galat-aksi"><button type="button" class="tbl tbl-utama tbl-kecil" data-aksi="segarkanDash">' + ic('segarkan', 18) + 'Coba lagi</button>' +
     '<button type="button" class="tbl tbl-sekunder tbl-kecil" data-aksi="nav" data-arg="katalog">' + ic('buku', 18) + 'Buka Dokumen</button></div></div></div>';
 }
-const barisDaftar = (label, nilai, kls) => '<div><span>' + label + '</span><b' + (kls ? ' class="' + kls + '"' : '') + '>' + nilai + '</b></div>';
 Views.dashboard = {
   html() {
     const D = S.dash;
@@ -1009,15 +1008,6 @@ Views.dashboard = {
       '<section class="kartu"><h2 class="judul-2">Status per kategori</h2><div class="rk-kat">' +
       Object.keys(D.per_kategori).map((k) => batangKat(k, D.per_kategori[k])).join('') + '</div>' +
       '<div class="rk-legenda kecil teks-lembut"><span><i class="rk-s-resmi"></i>Resmi</span><span><i class="rk-s-review"></i>Perlu Review</span><span><i class="rk-s-kritis"></i>Kritis</span><span><i class="rk-s-menunggu"></i>Menunggu</span></div></section></div>';
-    if (D.admin) {
-      const m = D.admin, she = m.she_sisa_hari;
-      h += '<div class="rk-tiga"><section class="kartu"><div class="baris-antara"><h2 class="judul-2">Akun</h2><span class="lencana st-arsip">Admin</span></div><div class="rk-daftar">' +
-        barisDaftar('Akun aktif', m.aktif + ' dari ' + m.total) + barisDaftar('Belum ganti sandi awal', m.wajib_ganti, m.wajib_ganti ? 'amber' : '') + barisDaftar('Terkunci sekarang', m.terkunci, m.terkunci ? 'merah' : '') +
-        (she === null ? '' : barisDaftar('Ganti sandi berkala akun SHE', she >= 0 ? she + ' hari lagi' : 'terlambat ' + (-she) + ' hari', she <= 7 ? 'merah' : '')) + '</div></section>' +
-        '<section class="kartu"><div class="baris-antara"><h2 class="judul-2">Sistem</h2><span class="lencana st-arsip">Admin</span></div><div class="rk-daftar">' +
-        barisDaftar('Login gagal 24 jam', m.login_gagal_24j) + barisDaftar('Notifikasi gagal terkirim', m.notif_gagal, m.notif_gagal ? 'merah' : '') +
-        barisDaftar('Respons lambat &gt;4 detik, 7 hari', m.lambat_7h) + barisDaftar('Email penerima masih contoh', m.email_contoh ? 'Ya, ganti di Pengaturan' : 'Tidak', m.email_contoh ? 'merah' : '') + '</div></section></div>';
-    }
     return h + '</div>';
   },
   pasang() { $$('.rk-bar i[data-lebar]').forEach((i) => { i.style.width = i.dataset.lebar + '%'; }); },
