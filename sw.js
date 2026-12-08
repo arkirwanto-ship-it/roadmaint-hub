@@ -1,7 +1,7 @@
 /* RoadMaint Hub service worker. Hanya meng-cache KERANGKA aplikasi (HTML/CSS/JS/ikon/font).
    Respons API (dokumen, akun, sesi) TIDAK PERNAH di-cache: dokumen keselamatan harus selalu versi terbaru. */
-const VERSI = 'rm-shell-f771f98d4b';
-const SHELL = ['./', './index.html', './css/style.css?v=f771f98d4b', './js/app.js?v=f771f98d4b', './manifest.json', './img/alamtri-geo.png', './icons/icon-192.png', './icons/icon-512.png'];
+const VERSI = 'rm-shell-bc9d15dfc3';
+const SHELL = ['./', './index.html', './css/style.css?v=bc9d15dfc3', './js/app.js?v=bc9d15dfc3', './manifest.json', './img/alamtri-geo.png', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSI).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
