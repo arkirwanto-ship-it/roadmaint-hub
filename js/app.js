@@ -9,7 +9,7 @@
  * ========================================================================== */
 
 const KONFIG_KLIEN = window.RM_CONFIG || {};
-const VERSI_KLIEN = '1.7';
+const VERSI_KLIEN = '1.0';
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const esc = (v) => String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
