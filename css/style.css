@@ -557,3 +557,5 @@ body[data-view="login"] #app { min-height: 0; }
 .masuk-logo-teks { font: 700 1em/1 var(--huruf); letter-spacing: -.01em; color: #fff; } .masuk-logo-teks .emas { color: var(--aksen); }
 @media (max-width: 479px) { .masuk-eyebrow { letter-spacing: .02em; font-size: 10.5px; padding: 5px 10px; gap: 6px; white-space: nowrap; } .masuk-merek { padding-left: 16px; padding-right: 16px; } }
 @media (max-width: 389px) { .masuk-eyebrow { white-space: normal; } }   /* layar sangat sempit: label boleh 2 baris agar tidak terpotong */
+/* v1.1: kartu Perlu Review — Setujui (utama) melebar, Lihat & Tarik ringkas, label tidak terpotong */
+.aksi-review { flex-wrap: wrap; } .aksi-review .tbl { white-space: nowrap; flex: 0 0 auto; } .aksi-review .tbl-utama { flex: 1 1 auto; }
