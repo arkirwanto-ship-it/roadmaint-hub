@@ -9,7 +9,7 @@
  * ========================================================================== */
 
 const KONFIG_KLIEN = window.RM_CONFIG || {};
-const VERSI_KLIEN = '1.1';
+const VERSI_KLIEN = '1.2';
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const esc = (v) => String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -278,8 +278,10 @@ const KAT = {
   Parameter: { kls: 'kat-param', ikon: 'penggaris', label: 'PARAMETER' }, Materi: { kls: 'kat-materi', ikon: 'buku', label: 'MATERI' }
 };
 /** v1.1: peran SHE dihapus. Antrean (dan dokumen Menunggu) = Unit Head & Admin; Dashboard = Group Leader, Unit Head, Admin. Operator (Pengguna) hanya Katalog. */
-const bolehAntrean = () => !!S.me && (S.me.peran === 'Unit Head' || S.me.peran === 'Admin');
-const bolehDashboard = () => !!S.me && ['Group Leader', 'Unit Head', 'Admin'].indexOf(S.me.peran) >= 0;
+const bolehAntrean = () => !!S.me && ['Section Head', 'Unit Head', 'Admin'].indexOf(S.me.peran) >= 0;   // v1.2: + Section Head
+const bolehDashboard = () => !!S.me && ['Group Leader', 'Section Head', 'Unit Head', 'Admin'].indexOf(S.me.peran) >= 0;
+/** v1.2: lama keterlambatan dokumen hanya untuk Admin, Group Leader, Section Head, Unit Head (bukan Operator). Status tetap terlihat semua. */
+const lihatTerlambat = () => !!S.me && ['Group Leader', 'Section Head', 'Unit Head', 'Admin'].indexOf(S.me.peran) >= 0;
 const adalahAdmin = () => S.me && S.me.peran === 'Admin';
 
 const Render = {
@@ -366,7 +368,7 @@ function kartuDok(d) {
   if (e.status === 'Menunggu Konfirmasi') meta = esc(d.kategori) + pisah + 'Versi ' + esc(d.versi) + pisah + 'Menunggu penerbitan';
   else {
     meta = esc(d.kategori) + pisah + 'Versi ' + esc(d.versi) + pisah + 'Berlaku s.d. ' + tglID(d.jatuh_tempo);
-    if (e.lewat) meta += pisah + '<span class="telat' + (e.kritis ? '' : ' amber') + '">Terlambat ' + e.lewat + ' hari</span>';
+    if (e.lewat && lihatTerlambat()) meta += pisah + '<span class="telat' + (e.kritis ? '' : ' amber') + '">Terlambat ' + e.lewat + ' hari</span>';
   }
   return '<button type="button" class="kartu kartu-klik' + kls + '" data-aksi="buka" data-arg="' + esc(d.id) + '">' +
     '<div class="kartu-atas"><span class="ikon-kat ' + k.kls + '">' + ic(k.ikon, 22) + '</span><div class="kartu-tengah">' +
@@ -584,7 +586,7 @@ Views.detail = {
     const d = S.katalog.find((x) => x.id === p.id);
     if (!d) return '<div class="bingkai"><div class="kosong">' + ic('berkas', 32) + '<p>Dokumen tidak ditemukan atau sudah tidak tersedia.</p><button type="button" class="tbl tbl-sekunder" data-aksi="mundur">Kembali</button></div></div>';
     const e = efektif(d), det = S.detail[d.id];
-    const banner = e.lewat ? '<div class="catatan ' + (e.kritis ? 'catatan-kritis' : 'catatan-review') + ' putus">' + ic('awas', 22) + '<div><strong>PERINGATAN KEPATUHAN LAPANGAN</strong><br>Lewat masa berlaku ' + e.lewat + ' hari' + (e.kritis ? ' (kritis, eskalasi terkirim ke manajemen)' : '') + '. Dokumen tetap tampil untuk referensi operasional. Wajib konfirmasi pengawas shift sebelum implementasi di lapangan.</div></div>' : '';
+    const banner = e.lewat ? '<div class="catatan ' + (e.kritis ? 'catatan-kritis' : 'catatan-review') + ' putus">' + ic('awas', 22) + '<div><strong>PERINGATAN KEPATUHAN LAPANGAN</strong><br>' + (lihatTerlambat() ? 'Lewat masa berlaku ' + e.lewat + ' hari' + (e.kritis ? ' (kritis, eskalasi terkirim ke manajemen)' : '') : 'Dokumen ini sudah melewati masa berlaku dan perlu dilakukan review kembali') + '. Dokumen tetap tampil untuk referensi operasional. Wajib konfirmasi pengawas shift sebelum implementasi di lapangan.</div></div>' : '';
     const sha = det && det.dokumen.checksum ? '<span class="mono" title="' + esc(det.dokumen.checksum) + '">' + esc(det.dokumen.checksum.slice(0, 8)) + '…' + esc(det.dokumen.checksum.slice(-4)) + '</span> ' + ic('cek', 16) + ' Tercatat Resmi' : (det ? '-' : '<span class="rangka r2 sebaris"></span>');
     const bisaBuka = d.status !== 'Menunggu Konfirmasi' || bolehAntrean();
     const riw = det ? '<ol class="garis-waktu">' + det.riwayat.map((r) => itemRiwayat(r, d)).join('') + '</ol>' : '<div class="kartu rangka-kartu"><div class="rangka r1"></div><div class="rangka r2"></div></div>';
@@ -594,13 +596,13 @@ Views.detail = {
       '<h1 class="judul-1 rata-kiri">' + esc(d.judul) + '</h1><dl class="meta-daftar">' +
       barisMeta('Versi Dokumen', 'Versi ' + esc(d.versi)) + barisMeta('Tanggal Berlaku', tglID(d.tanggal_berlaku)) +
       barisMeta('Jatuh Tempo', tglID(d.jatuh_tempo), e.lewat ? 'merah' : '') +
-      barisMeta('Status Saat Ini', esc(e.status) + (e.lewat ? ' (+' + e.lewat + ' hari terlambat)' : (e.sisa !== undefined ? ' (' + e.sisa + ' hari lagi)' : ''))) +
+      barisMeta('Status Saat Ini', esc(e.status) + (e.lewat ? (lihatTerlambat() ? ' (+' + e.lewat + ' hari terlambat)' : '') : (e.sisa !== undefined ? ' (' + e.sisa + ' hari lagi)' : ''))) +
       barisMeta('Nama Penyetuju', esc(d.nama_penyetuju || '-')) + barisMeta('Tanggal Persetujuan', tglID(d.tanggal_persetujuan)) +
       barisMeta('Checksum SHA-256', sha) + '</dl>' +
       '<button type="button" class="tbl tbl-utama tbl-blok" data-aksi="bukaPdf" data-id="' + esc(d.id) + '"' + (bisaBuka ? '' : ' disabled') + '>' + ic('berkas', 20) + (bisaBuka ? 'Buka Dokumen PDF Resmi' : 'Menunggu konfirmasi SHE') + '</button>' +
       (d.link_video ? '<a class="tbl tbl-sekunder tbl-blok" href="' + esc(d.link_video) + '" target="_blank" rel="noopener noreferrer">' + ic('video', 20) + 'Tonton Video Panduan Lapangan</a>' : '') + '</div>' +
       '<div class="detail-riwayat"><div class="baris-antara judul-baris"><h2 class="judul-2">' + ic('daftar', 22) + ' Riwayat Versi Dokumen</h2>' + (det ? '<span class="lencana st-arsip">' + det.riwayat.length + ' ARSIP TERCATAT</span>' : '') + '</div>' + riw +
-      '<div class="catatan catatan-info kotak-info">' + ic('perisai', 20) + '<div><strong>PROTOKOL INTEGRITAS DOKUMEN</strong><br>Berkas PDF hanya dilayani lewat aplikasi ini dan dicocokkan dengan checksum SHA-256 yang tercatat saat terbit. Penggandaan fisik tanpa izin SHE dilarang.</div></div></div></div></div>';
+      '<div class="catatan catatan-info kotak-info">' + ic('perisai', 20) + '<div><strong>PROTOKOL INTEGRITAS DOKUMEN</strong><br>Berkas PDF hanya dilayani lewat aplikasi ini dan dicocokkan dengan checksum SHA-256 yang tercatat saat terbit. Penggandaan fisik tanpa izin Admin dilarang.</div></div></div></div></div>';
   },
   async pasang(p) {
     const d = S.katalog.find((x) => x.id === p.id); if (!d || S.detail[d.id]) return;
@@ -820,7 +822,7 @@ Views.antrean = {
     else isi = (A.perlu_review.length ? A.perlu_review.map(kartuReview).join('') : '<div class="kosong">' + ic('cek', 32) + '<p>Tidak ada dokumen Perlu Review.</p></div>');
     return '<div class="bingkai"><h1 class="judul-1">Antrean Penerbitan</h1>' + banner +
       '<div class="seg-grup" role="tablist">' + tab('antrian', 'Antrian', n1) + tab('review', 'Perlu Review', n2) + '</div>' +
-      (S.antreanTab === 'antrian' ? '<div class="catatan catatan-info kotak-info">' + ic('berkas', 20) + '<div>Tambahkan dokumen dengan <b>mengunggah PDF</b> dari perangkat atau memilih file di folder <b>Antrian/</b>. Unit Head dan Admin dapat <b>menerbitkan langsung</b> sebagai Resmi, atau mendaftarkan dulu lalu menerbitkannya dari daftar di bawah. Setiap terbitan tercatat di log dan dikirim ke email grup Unit Head.</div></div>' +
+      (S.antreanTab === 'antrian' ? '<div class="catatan catatan-info kotak-info">' + ic('berkas', 20) + '<div>Tambahkan dokumen dengan <b>mengunggah PDF</b> dari perangkat atau memilih file di folder <b>Antrian/</b>. Section Head, Unit Head, dan Admin dapat <b>menerbitkan langsung</b> sebagai Resmi, atau mendaftarkan dulu lalu menerbitkannya dari daftar di bawah. Setiap terbitan tercatat di log dan dikirim ke email grup Unit Head.</div></div>' +
         (bolehAntrean() ? '<button type="button" class="tbl tbl-utama tbl-blok" data-aksi="daftarkan">' + ic('tambah', 20) + 'Tambah Dokumen (Unggah / dari Antrian/)</button>' : '') : '') +
       '<div id="isi-antrean">' + isi + '</div><div class="catatan catatan-info kotak-info">' + ic('perisaiCek', 20) + '<div>Log audit penerbitan tercatat. Setiap terbit dan tarik mengirim email ke Admin dan grup Unit Head. Persetujuan perpanjangan tercatat di log akses.</div></div></div>';
   },
@@ -997,8 +999,10 @@ function temuanDash(D) {
   const a = D.angka, n = a.berlaku_total, p = D.prioritas[0];
   const mulai = p ? ' Mulai dari ' + p.kode + (p.dibuka_30 ? ': paling mendesak menurut hari terlambat dan seberapa sering dibuka.' : ': paling lama terlambat.') : '';
   if (!n) return { kls: 'info', ikon: 'info', judul: 'Belum ada dokumen yang diterbitkan', isi: 'Tambahkan dokumen dari menu Antrean.' };
-  if (a.kritis) return { kls: 'kritis', ikon: 'awas', judul: a.kritis + ' dari ' + n + ' dokumen sudah lewat masa berlaku lebih dari ' + D.hari_eskalasi + ' hari', isi: (a.review ? a.review + ' dokumen lain juga perlu review.' : '') + mulai };
-  if (a.review) return { kls: 'review', ikon: 'jam', judul: a.review + ' dari ' + n + ' dokumen perlu review', isi: 'Lewat masa berlaku, belum mencapai ' + D.hari_eskalasi + ' hari.' + mulai };
+  // v1.2: semua dokumen yang lewat masa berlaku (Kritis + Perlu Review) disebut "perlu dilakukan review kembali"
+  const lewat = a.kritis + a.review, judulLewat = lewat + ' dari ' + n + ' dokumen perlu dilakukan review kembali';
+  if (a.kritis) return { kls: 'kritis', ikon: 'awas', judul: judulLewat, isi: (a.review ? a.kritis + ' di antaranya kritis (lewat lebih dari ' + D.hari_eskalasi + ' hari).' : '') + mulai };
+  if (a.review) return { kls: 'review', ikon: 'jam', judul: judulLewat, isi: 'Lewat masa berlaku, belum mencapai ' + D.hari_eskalasi + ' hari.' + mulai };
   if (a.jatuh_tempo) return { kls: 'review', ikon: 'jam', judul: a.jatuh_tempo + ' dokumen jatuh tempo dalam ' + D.hari_pengingat + ' hari', isi: 'Siapkan versi pengganti sebelum lewat masa berlaku.' };
   return { kls: 'ok', ikon: 'cek', judul: 'Semua ' + n + ' dokumen berlaku', isi: 'Tidak ada dokumen yang lewat masa berlaku.' };
 }
@@ -1097,9 +1101,9 @@ const Kelola = {};
 // ---------------------------------------------------------------- AKUN
 function lencanaAkun(s) { const k = { Aktif: 'st-resmi', Terkunci: 'st-kritis', 'Wajib Ganti Password': 'st-review', Nonaktif: 'st-arsip' }[s] || 'st-arsip'; return '<span class="lencana ' + k + '">' + esc(s) + '</span>'; }
 /** v1.1: peran akun. Nilai 'Pengguna' disimpan apa adanya (data lama), ditampilkan sebagai Operator. */
-const PILIHAN_PERAN = [['Pengguna', 'Operator (baca dokumen)'], ['Group Leader', 'Group Leader (+ Dashboard)'], ['Unit Head', 'Unit Head (+ Antrean: terbit, setujui, tarik)'], ['Admin', 'Admin (semua)']];
+const PILIHAN_PERAN = [['Pengguna', 'Operator (baca dokumen)'], ['Group Leader', 'Group Leader (+ Dashboard)'], ['Section Head', 'Section Head (+ Antrean: terbit, setujui, tarik)'], ['Unit Head', 'Unit Head (+ Antrean: terbit, setujui, tarik)'], ['Admin', 'Admin (semua)']];
 const labelPeran = (p) => p === 'Pengguna' ? 'Operator' : p === 'SHE' ? 'SHE (dihapus)' : p;
-const kelasPeran = (p) => p === 'Admin' ? 'st-arsip' : p === 'Unit Head' ? 'kat-materi' : p === 'Group Leader' ? 'kat-param' : 'st-menunggu';
+const kelasPeran = (p) => p === 'Admin' ? 'st-arsip' : p === 'Unit Head' ? 'kat-materi' : p === 'Section Head' ? 'kat-ik' : p === 'Group Leader' ? 'kat-param' : 'st-menunggu';
 Kelola.akun = () => {
   const A = K.akun; if (!A) return memuat;
   const q = norm(K.cariAkun);
