@@ -1,6 +1,6 @@
 'use strict';
 /* ============================================================================
- * RoadMaint Hub v1.6 (arsitektur PRO) — klien SPA statis
+ * HaulDocs v1.3 (dulu RoadMaint Hub; arsitektur PRO) — klien SPA statis
  * Dihosting di GitHub Pages. Backend = Google Apps Script REST API (JSON murni):
  *   POST text/plain  ->  window.RM_CONFIG.GAS_URL (berakhiran /exec)
  * Tidak ada google.script.run / HtmlService / iframe. Semua tampilan dirender di klien
@@ -9,7 +9,7 @@
  * ========================================================================== */
 
 const KONFIG_KLIEN = window.RM_CONFIG || {};
-const VERSI_KLIEN = '1.2';
+const VERSI_KLIEN = '1.3';
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const esc = (v) => String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -41,7 +41,7 @@ const Simpan = (() => {
 // ---------- state ----------
 const S = {
   token: null, exp: 0, me: null, ver: null, katalog: [], konfig: { hari_eskalasi: 90, hari_pengingat: 30, maks_ukuran_pdf_mb: 15, instansi: '' },
-  hariServer: null, sinkronAt: 0, jumlahAntrean: 0, view: 'login', params: {}, cari: '', kat: 'semua', st: 'semua',
+  hariServer: null, sinkronAt: 0, jumlahAntrean: 0, view: 'login', params: {}, cari: '', kat: 'semua', st: 'semua', bagian: 'semua',
   detail: {}, pwSementara: '', terhubung: null, antrean: null, dash: null, dashGalat: null, antreanTab: 'antrian', kelolaTab: 'akun'
 };
 
@@ -72,7 +72,17 @@ function efektif(d) {
 }
 
 // ---------- ikon SVG konsisten (satu keluarga, stroke 2) ----------
+/** v1.3: sub-modul dokumen per bagian Produksi Hauling [nilai, label, singkatan, ikon]. Kosong/tidak dikenal = Road Maintenance (cermin server). */
+const BAGIAN = [['Road Maintenance', 'Road Maintenance', 'RM', 'jalan'], ['Hauling RTP', 'Hauling RTP', 'RTP', 'truk'], ['ROM-Port Management', 'ROM-Port Management', 'Port', 'jangkar']];
+const bagianDok = (d) => (d && BAGIAN.some((b) => b[0] === d.bagian)) ? d.bagian : 'Road Maintenance';
+const infoBagian = (k) => BAGIAN.filter((b) => b[0] === k)[0] || null;
 const IKON = {
+  jalan: '<path d="M8 3L4 21M16 3l4 18"/><path d="M12 4v3M12 10.5v3M12 17v3"/>',
+  truk: '<path d="M3 6h11v10H3z"/><path d="M14 9h4l3 3.5V16h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
+  jangkar: '<circle cx="12" cy="5" r="2"/><path d="M12 7v14M8 11h8M4.5 14a7.5 7 0 0 0 15 0"/>',
+  panel: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
+  bawah: '<path d="M6 9l6 6 6-6"/>',
+  saring: '<path d="M4 5h16l-6 7.5V18l-4 2v-7.5z"/>',
   cari: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
   kunci: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   perisai: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
@@ -235,14 +245,14 @@ const Sesi = {
   simpan(token, exp, me) { S.token = token; S.exp = exp; S.me = me; Simpan.set('tok', token); Simpan.set('exp', exp); Simpan.set('me', me); },
   bersih() {
     S.token = null; S.me = null; S.katalog = []; S.ver = null; S.detail = {}; S.pwSementara = ''; S.antrean = null; S.dash = null; S.dashGalat = null;
-    Simpan.bersihkan(); Modal.tutupSemua(); PdfCache.bersih();
+    Simpan.bersihkan(['navSembunyi']);   // v1.3: pilihan tampilan menu samping milik perangkat, bukan sesi Modal.tutupSemua(); PdfCache.bersih();
   },
   berakhir(pesan) { Sesi.bersih(); S.pesanLogin = pesan || ''; Nav.go('login', {}, { reset: true }); },
   async keluar() { await Api.panggil('keluar', {}, { senyap: true, tulis: true }); Sesi.berakhir('Anda telah keluar.'); }
 };
 
 /** v1.2: hanya mode terang. Logo AlamTri dimuat dari berkas sendiri (img-src 'self'). */
-const LOGO_RM = '<img src="./icons/icon-192.png" width="56" height="56" alt="" class="masuk-logo-img">';   // v1.7: logo RoadMaint Hub (ikon aplikasi) di panel merek halaman masuk
+const LOGO_RM = '<img src="./icons/icon-192.png" width="56" height="56" alt="" class="masuk-logo-img">';   // v1.7: logo aplikasi (ikon aplikasi) di panel merek halaman masuk
 const LOGO = '<img class="logo-alamtri" src="img/alamtri-geo.png" alt="AlamTri Geo" width="96" height="35">';
 
 const Nav = {
@@ -284,6 +294,29 @@ const bolehDashboard = () => !!S.me && ['Group Leader', 'Section Head', 'Unit He
 const lihatTerlambat = () => !!S.me && ['Group Leader', 'Section Head', 'Unit Head', 'Admin'].indexOf(S.me.peran) >= 0;
 const adalahAdmin = () => S.me && S.me.peran === 'Admin';
 
+// ---------- v1.3: menu samping bisa disembunyikan (desktop) + sub-modul Dokumen per bagian ----------
+const panelTersembunyi = () => document.body.classList.contains('nav-sembunyi');
+function tombolPanel() {
+  const t = panelTersembunyi();
+  return '<button type="button" class="tbl-ikon tajuk-btn tbl-panel" data-aksi="togglePanel" aria-controls="nav" aria-expanded="' + !t + '" aria-label="' + (t ? 'Tampilkan' : 'Sembunyikan') + ' menu samping" title="' + (t ? 'Tampilkan' : 'Sembunyikan') + ' menu samping">' + ic('panel', 22) + '</button>';
+}
+function terapkanPanel(sembunyi) {
+  document.body.classList.toggle('nav-sembunyi', !!sembunyi);
+  const b = $('.tbl-panel'); if (b) { b.setAttribute('aria-expanded', String(!sembunyi)); const t = (sembunyi ? 'Tampilkan' : 'Sembunyikan') + ' menu samping'; b.setAttribute('aria-label', t); b.title = t; }
+}
+Aksi.togglePanel = () => { const s = !panelTersembunyi(); terapkanPanel(s); Simpan.set('navSembunyi', s); };
+function hitungBagian() { const h = { semua: S.katalog.length }; BAGIAN.forEach((b) => { h[b[0]] = 0; }); S.katalog.forEach((d) => { h[bagianDok(d)]++; }); return h; }
+function navSub(aktif) {
+  const h = hitungBagian(), dok = aktif === 'katalog';
+  const mk = (k, label, ikon) => '<button type="button" class="nav-sub-item' + (dok && S.bagian === k ? ' aktif' : '') + '" data-aksi="pilihBagian" data-arg="' + esc(k) + '"' + (dok && S.bagian === k ? ' aria-current="true"' : '') + '>' +
+    ic(ikon, 16) + '<span>' + esc(label) + '</span><span class="nav-sub-n">' + (h[k] || 0) + '</span></button>';
+  return '<div class="nav-sub" role="group" aria-label="Bagian dokumen">' + mk('semua', 'Semua bagian', 'buku') + BAGIAN.map((b) => mk(b[0], b[1], b[3])).join('') + '</div>';
+}
+Aksi.pilihBagian = (el) => {
+  S.bagian = el.dataset.arg; Simpan.set('bagian', S.bagian); S.kat = 'semua';
+  if (S.view !== 'katalog') Nav.go('katalog'); else { Render.nav(); Views.katalog.segarkan(); }
+};
+
 const Render = {
   semua() {
     const V = Views[S.view] || Views.katalog;
@@ -298,7 +331,7 @@ const Render = {
     const polos = v === 'login' || (v === 'ganti' && me && me.wajib);
     let kiri;
     if (v === 'detail') kiri = '<div class="tajuk-merek"><button type="button" class="tbl-ikon tajuk-btn" data-aksi="mundur" aria-label="Kembali">' + ic('kembali', 24) + '</button>' + LOGO + '<span class="tajuk-garis" aria-hidden="true"></span><span class="tajuk-judul">Detail Dokumen</span></div>';
-    else kiri = '<div class="tajuk-merek">' + LOGO + '<span class="tajuk-garis" aria-hidden="true"></span><div><div class="tajuk-judul">RoadMaint <span class="emas">Hub</span></div><div class="tajuk-sub">Repositori Dokumen Produksi Hauling – Road Maintenance</div></div></div>';
+    else kiri = '<div class="tajuk-merek">' + (me && !polos && !me.wajib ? tombolPanel() : '') + LOGO + '<span class="tajuk-garis" aria-hidden="true"></span><div><div class="tajuk-judul">Haul<span class="emas">Docs</span></div><div class="tajuk-sub">Repositori Dokumen Produksi Hauling</div></div></div>';
     const kanan = me && !polos
       ? '<button type="button" class="tajuk-akun" data-aksi="nav" data-arg="akun" aria-label="Akun ' + esc(me.nama) + '"><span class="tajuk-nama">' + esc(String(me.nama).split(' ')[0]) +
         '</span><span class="tajuk-nik">' + esc(me.nik || me.username) + '</span></button><span class="avatar" aria-hidden="true">' + ic('orang', 18) + '</span>'
@@ -318,7 +351,7 @@ const Render = {
     item.push(['akun', 'Akun', 'orang', adalahAdmin() ? '' : 'akhir']);
     el.innerHTML = item.map((i) => '<button type="button" class="nav-item' + (i[0] === aktif ? ' aktif' : '') + (i[3] ? ' nav-akhir' : '') + '" data-aksi="nav" data-arg="' + i[0] + '"' + (i[0] === aktif ? ' aria-current="page"' : '') + '>' +
       '<span class="nav-ikon">' + ic(i[2], 24) + (i[0] === 'antrean' && S.jumlahAntrean ? '<span class="nav-lencana" aria-label="' + S.jumlahAntrean + ' menunggu">' + S.jumlahAntrean + '</span>' : '') + '</span>' +
-      '<span class="nav-label">' + esc(i[1]) + '</span></button>').join('');
+      '<span class="nav-label">' + esc(i[1]) + '</span></button>' + (i[0] === 'katalog' ? navSub(aktif) : '')).join('');
   },
   segarkanData() {
     Render.nav();
@@ -364,12 +397,14 @@ function kartuDok(d) {
   const e = efektif(d), k = KAT[d.kategori] || KAT.IK;
   const kls = e.kritis ? ' kartu-kritis' : (e.status === 'Perlu Review' ? ' kartu-review' : '');
   const pisah = '<span class="meta-pisah" aria-hidden="true">·</span>';
+  const bg = S.bagian === 'semua' ? '<span class="meta-bagian">' + esc(bagianDok(d)) + '</span>' + pisah : '';   // v1.3
   let meta;
   if (e.status === 'Menunggu Konfirmasi') meta = esc(d.kategori) + pisah + 'Versi ' + esc(d.versi) + pisah + 'Menunggu penerbitan';
   else {
     meta = esc(d.kategori) + pisah + 'Versi ' + esc(d.versi) + pisah + 'Berlaku s.d. ' + tglID(d.jatuh_tempo);
     if (e.lewat && lihatTerlambat()) meta += pisah + '<span class="telat' + (e.kritis ? '' : ' amber') + '">Terlambat ' + e.lewat + ' hari</span>';
   }
+  meta = bg + meta;
   return '<button type="button" class="kartu kartu-klik' + kls + '" data-aksi="buka" data-arg="' + esc(d.id) + '">' +
     '<div class="kartu-atas"><span class="ikon-kat ' + k.kls + '">' + ic(k.ikon, 22) + '</span><div class="kartu-tengah">' +
     '<div class="baris-antara"><span class="kode">' + esc(d.kode) + '</span>' + lencanaStatus(d) + '</div>' +
@@ -384,18 +419,18 @@ Aksi.buka = (el) => Nav.go('detail', { id: el.dataset.arg });
 Views.login = {
   html() {
     const pesan = S.pesanLogin ? '<div class="catatan catatan-info" role="status">' + ic('info', 20) + '<div>' + esc(S.pesanLogin) + '</div></div>' : '';
-    const kat = [['ceklis', 'Instruksi Kerja (IK)', 'Langkah kerja baku tiap aktivitas perawatan jalan'], ['perisai', 'Job Safety Analysis (JSA)', 'Identifikasi bahaya dan pengendaliannya'], ['penggaris', 'Standard Parameter', 'Acuan ukuran dan toleransi Road Maintenance']];
+    const kat = BAGIAN.map((b) => [b[3], b[1], { 'Road Maintenance': 'IK, JSA, dan standard parameter perawatan jalan tambang', 'Hauling RTP': 'IK, JSA, dan standar kerja operasi hauling', 'ROM-Port Management': 'IK, JSA, dan standar kerja pengelolaan ROM dan port' }[b[0]]]);   // v1.3: tiga bagian
     return '<div class="masuk">' +
-      '<aside class="masuk-merek" aria-label="Tentang RoadMaint Hub"><div class="masuk-merek-isi">' +
-      '<div class="masuk-logo">' + LOGO_RM + '<span class="masuk-logo-teks">RoadMaint <span class="emas">Hub</span></span></div>' +
-      '<div class="masuk-eyebrow">' + ic('perisaiCek', 16) + 'Otoritas Dokumen Operasional Road Maintenance</div>' +
-      '<h2 class="masuk-slogan">Satu sumber resmi untuk dokumen Road Maintenance.</h2>' +
+      '<aside class="masuk-merek" aria-label="Tentang HaulDocs"><div class="masuk-merek-isi">' +
+      '<div class="masuk-logo">' + LOGO_RM + '<span class="masuk-logo-teks">Haul<span class="emas">Docs</span></span></div>' +
+      '<div class="masuk-eyebrow">' + ic('perisaiCek', 16) + 'Otoritas Dokumen Operasional Produksi Hauling</div>' +
+      '<h2 class="masuk-slogan">Satu sumber resmi untuk dokumen Produksi Hauling.</h2>' +
       '<ul class="masuk-fitur">' + kat.map((k) => '<li><span class="masuk-fitur-ikon">' + ic(k[0], 20) + '</span><span><b>' + k[1] + '</b><small>' + k[2] + '</small></span></li>').join('') + '</ul></div>' +
-      '<p class="masuk-instansi">' + esc(S.konfig.instansi || 'Produksi Hauling – Road Maintenance') + '</p></aside>' +
+      '<p class="masuk-instansi">' + esc(S.konfig.instansi || 'Produksi Hauling') + '</p></aside>' +
       '<div class="masuk-panel"><div class="masuk-form">' +
       '<div class="status-server" id="status-server"><span class="titik"></span><span id="status-server-teks">Menghubungi server…</span><span class="versi">v' + VERSI_KLIEN + '</span></div>' +
       '<div class="bagian"><h1 class="judul-1">Masuk Portal Dokumen</h1>' +
-      '<p class="teks-lembut">Akses resmi Instruksi Kerja (IK), Job Safety Analysis (JSA), dan Standard Parameter Road Maintenance.</p></div>' + pesan +
+      '<p class="teks-lembut">Akses resmi Instruksi Kerja (IK), Job Safety Analysis (JSA), dan Standard Parameter Produksi Hauling.</p></div>' + pesan +
       '<div class="kartu kartu-masuk"><form data-kirim="masuk" novalidate>' +
       '<div class="bidang"><label for="username"><span>Username</span><span class="wajib">Wajib diisi</span></label>' +
       '<div class="isian-ikon">' + ic('orang', 20) + '<input id="username" name="username" type="text" inputmode="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Masukkan username" required></div></div>' +
@@ -514,12 +549,13 @@ function daftarTersaring() {
   const q = norm(S.cari).split(' ').filter(Boolean);
   return S.katalog.filter((d) => {
     const e = efektif(d);
+    if (S.bagian !== 'semua' && bagianDok(d) !== S.bagian) return false;   // v1.3: sub-modul
     if (S.kat !== 'semua' && d.kategori !== S.kat) return false;
     if (S.st === 'resmi' && e.status !== 'Resmi') return false;
     if (S.st === 'review' && e.status.indexOf('Perlu Review') !== 0) return false;
     if (S.st === 'menunggu' && e.status !== 'Menunggu Konfirmasi') return false;
     if (!q.length) return true;
-    const h = norm(d.kode + ' ' + d.judul + ' ' + (d.kata_kunci || '') + ' ' + d.kategori);
+    const h = norm(d.kode + ' ' + d.judul + ' ' + (d.kata_kunci || '') + ' ' + d.kategori + ' ' + bagianDok(d));
     return q.every((t) => h.indexOf(t) >= 0);
   }).sort((a, b) => peringkat(a) - peringkat(b) || String(a.kode).localeCompare(String(b.kode)));
 }
@@ -527,45 +563,66 @@ function barisSinkron() {
   if (S.terhubung === false) return '<div class="sinkron mati">' + ic('sinyal', 18) + '<span><b>Tanpa sinyal.</b> Data tersimpan ' + (S.sinkronAt ? lalu(S.sinkronAt) : 'belum ada') + '</span><button type="button" class="tbl-ikon" data-aksi="segarkan" aria-label="Segarkan data">' + ic('segarkan', 20) + '</button></div>';
   return '<div class="sinkron"><span class="titik"></span><span>' + (S.sinkronAt ? '<b>Tersinkron</b> · ' + lalu(S.sinkronAt) : 'Memuat data…') + '</span><button type="button" class="tbl-ikon" data-aksi="segarkan" aria-label="Segarkan data">' + ic('segarkan', 20) + '</button></div>';
 }
-function chipKategori() {
-  const hit = { semua: S.katalog.length }; S.katalog.forEach((d) => { hit[d.kategori] = (hit[d.kategori] || 0) + 1; });
-  const mk = (k, label) => '<button type="button" class="cip' + (S.kat === k ? ' aktif' : '') + '" data-aksi="filterKat" data-arg="' + k + '" aria-pressed="' + (S.kat === k) + '">' +
-    (k !== 'semua' ? '<span class="cip-titik ' + KAT[k].kls + '"></span>' : '') + label + '<span class="cip-n">' + (hit[k] || 0) + '</span></button>';
-  return mk('semua', 'Semua') + mk('IK', 'IK') + mk('JSA', 'JSA') + mk('Parameter', 'Parameter') + mk('Materi', 'Materi');
+// ---------- v1.3: toolbar filter minimalis (sub-modul bagian + cari + kategori + status) ----------
+const filterAktif = () => !!(S.cari || S.kat !== 'semua' || S.st !== 'semua');
+function dalamBagian() { return S.bagian === 'semua' ? S.katalog : S.katalog.filter((d) => bagianDok(d) === S.bagian); }
+function tabBagian() {
+  const h = hitungBagian();
+  const mk = (k, label, ikon) => '<button type="button" role="tab" class="sub-tab-item' + (S.bagian === k ? ' aktif' : '') + '" data-aksi="pilihBagian" data-arg="' + esc(k) + '" aria-selected="' + (S.bagian === k) + '">' +
+    ic(ikon, 18) + '<span>' + esc(label) + '</span><span class="sub-tab-n">' + (h[k] || 0) + '</span></button>';
+  return mk('semua', 'Semua', 'buku') + BAGIAN.map((b) => mk(b[0], b[1], b[3])).join('');
 }
-function chipStatus() {
-  const mk = (k, label) => '<button type="button" class="cip kecil' + (S.st === k ? ' aktif' : '') + '" data-aksi="filterSt" data-arg="' + k + '" aria-pressed="' + (S.st === k) + '">' + label + '</button>';
-  return mk('semua', 'Semua status') + mk('resmi', 'Resmi') + mk('review', 'Perlu Review') + (bolehAntrean() ? mk('menunggu', 'Menunggu') : '');
+function chipKategori() {   // nama lama dipertahankan; v1.3 = isi <select> kategori
+  const hit = { semua: 0 }; dalamBagian().forEach((d) => { hit.semua++; hit[d.kategori] = (hit[d.kategori] || 0) + 1; });
+  return [['semua', 'Semua kategori'], ['IK', 'IK'], ['JSA', 'JSA'], ['Parameter', 'Parameter'], ['Materi', 'Materi']]
+    .map((k) => '<option value="' + k[0] + '"' + (S.kat === k[0] ? ' selected' : '') + '>' + k[1] + ' (' + (hit[k[0]] || 0) + ')</option>').join('');
+}
+function chipStatus() {     // v1.3 = tombol segmen status
+  const mk = (k, label) => '<button type="button" class="tb-segmen-item' + (S.st === k ? ' aktif' : '') + '" data-aksi="filterSt" data-arg="' + k + '" aria-pressed="' + (S.st === k) + '">' + label + '</button>';
+  return mk('semua', 'Semua') + mk('resmi', 'Resmi') + mk('review', 'Perlu Review') + (bolehAntrean() ? mk('menunggu', 'Menunggu') : '');
 }
 function isiDaftar() {
   if (!S.ver && !S.katalog.length) return rangkaKartu(3);
   const l = daftarTersaring();
-  if (!l.length) return '<div class="kosong">' + ic('cari', 32) + '<p>Tidak ada dokumen yang cocok.</p>' + ((S.cari || S.kat !== 'semua' || S.st !== 'semua') ? '<button type="button" class="tbl tbl-sekunder" data-aksi="resetFilter">Hapus filter</button>' : '') + '</div>';
+  if (!l.length) return '<div class="kosong">' + ic('cari', 32) + '<p>' + (dalamBagian().length || S.bagian === 'semua' ? 'Tidak ada dokumen yang cocok.' : 'Belum ada dokumen di bagian ' + esc(S.bagian) + '.') + '</p>' + (filterAktif() ? '<button type="button" class="tbl tbl-sekunder" data-aksi="resetFilter">Hapus filter</button>' : '') + '</div>';
   return l.map(kartuDok).join('');
 }
+function judulBagian() { const b = infoBagian(S.bagian); return b ? { judul: b[1], ikon: b[3] } : { judul: 'Semua Dokumen', ikon: 'buku' }; }
 Views.katalog = {
   html() {
-    return '<div class="bingkai"><div id="sinkron-kotak">' + barisSinkron() + '</div>' +
-      '<div class="cari"><label class="sr-only" for="cari">Cari dokumen</label>' + ic('cari', 20) + '<input id="cari" type="search" value="' + esc(S.cari) + '" placeholder="Cari judul, nomor IK/JSA, kata kunci…" autocomplete="off" enterkeyhint="search" data-input="cari"></div>' +
-      '<div class="cip-baris" id="chip-kat" role="group" aria-label="Filter kategori">' + chipKategori() + '</div>' +
-      '<div class="cip-baris" id="chip-st" role="group" aria-label="Filter status">' + chipStatus() + '</div>' +
-      '<div class="baris-antara judul-baris"><h2 class="judul-1">Katalog</h2><span class="diam" id="jumlah-dok" aria-live="polite"></span></div>' +
+    const j = judulBagian();
+    return '<div class="bingkai">' +
+      '<div class="sub-tab" role="tablist" aria-label="Bagian dokumen" id="tab-bagian">' + tabBagian() + '</div>' +
+      '<section class="toolbar" aria-label="Filter dokumen">' +
+        '<div class="toolbar-kepala"><span class="ubin ubin-kaca toolbar-ikon" id="tb-ikon">' + ic(j.ikon, 20) + '</span>' +
+          '<div class="toolbar-teks"><h1 class="toolbar-judul" id="tb-judul">' + esc(j.judul) + '</h1><p class="toolbar-sub" id="jumlah-dok" aria-live="polite"></p></div>' +
+          '<div id="sinkron-kotak" class="toolbar-sinkron">' + barisSinkron() + '</div></div>' +
+        '<div class="toolbar-alat">' +
+          '<div class="tb-cari"><label class="sr-only" for="cari">Cari dokumen</label>' + ic('cari', 18) + '<input id="cari" type="search" value="' + esc(S.cari) + '" placeholder="Cari judul, nomor, kata kunci…" autocomplete="off" enterkeyhint="search" data-input="cari"></div>' +
+          '<div class="tb-pilih"><label class="sr-only" for="f-kat">Kategori</label><select id="f-kat" data-ubah="filterKatPilih">' + chipKategori() + '</select>' + ic('bawah', 16) + '</div>' +
+          '<div class="tb-segmen" role="group" aria-label="Filter status" id="chip-st">' + chipStatus() + '</div>' +
+          '<button type="button" class="tb-reset" data-aksi="resetFilter" id="tb-reset"' + (filterAktif() ? '' : ' hidden') + '>' + ic('tutup', 16) + 'Reset</button>' +
+        '</div></section>' +
       '<div id="daftar-dok" class="daftar-dok">' + isiDaftar() + '</div>' +
-      '<p class="kaki-kecil">' + (bolehAntrean() ? 'Dokumen Menunggu Konfirmasi hanya terlihat oleh Unit Head dan Admin.' : 'Hanya dokumen Resmi dan Perlu Review yang ditampilkan. Draft dikelola SHE di luar aplikasi.') + '</p></div>';
+      '<p class="kaki-kecil">' + (bolehAntrean() ? 'Dokumen Menunggu Konfirmasi hanya terlihat oleh Section Head, Unit Head, dan Admin.' : 'Hanya dokumen Resmi dan Perlu Review yang ditampilkan.') + '</p></div>';
   },
   segarkan() {
     if (!$('#daftar-dok')) return;
-    $('#sinkron-kotak').innerHTML = barisSinkron(); $('#chip-kat').innerHTML = chipKategori(); $('#chip-st').innerHTML = chipStatus();
+    const j = judulBagian();
+    $('#sinkron-kotak').innerHTML = barisSinkron(); $('#tab-bagian').innerHTML = tabBagian(); $('#f-kat').innerHTML = chipKategori(); $('#chip-st').innerHTML = chipStatus();
+    $('#tb-judul').textContent = j.judul; $('#tb-ikon').innerHTML = ic(j.ikon, 20); $('#tb-reset').hidden = !filterAktif();
     $('#daftar-dok').innerHTML = isiDaftar();
-    const n = S.ver || S.katalog.length ? daftarTersaring().length : 0; $('#jumlah-dok').textContent = n + ' dokumen';
+    const n = S.ver || S.katalog.length ? daftarTersaring().length : 0, t = dalamBagian().length;
+    $('#jumlah-dok').textContent = (filterAktif() ? n + ' dari ' + t : n) + ' dokumen';
   },
   pasang() { Views.katalog.segarkan(); }
 };
 let _tCari = null;
 Aksi.cari = (el) => { S.cari = el.value; clearTimeout(_tCari); _tCari = setTimeout(() => Views.katalog.segarkan(), 120); };
 Aksi.filterKat = (el) => { S.kat = el.dataset.arg; Views.katalog.segarkan(); };
+Aksi.filterKatPilih = (el) => { S.kat = el.value; Views.katalog.segarkan(); };
 Aksi.filterSt = (el) => { S.st = el.dataset.arg; Views.katalog.segarkan(); };
-Aksi.resetFilter = () => { S.cari = ''; S.kat = 'semua'; S.st = 'semua'; Render.semua(); };
+Aksi.resetFilter = () => { S.cari = ''; S.kat = 'semua'; S.st = 'semua'; Render.semua(); };   // sub-modul bagian tidak ikut direset
 Aksi.segarkan = async (el) => { setBusy(el, true); const r = await muatAwal({ paksa: true }); setBusy(el, false); if (r && r.success) toast('Data diperbarui.', 'sukses'); else if (r && r.kode === 'JARINGAN') toast(r.message, 'galat'); Render.segarkanData(); };
 
 // ============================================================================
@@ -594,7 +651,7 @@ Views.detail = {
       '<div class="baris-antara">' + lencanaKat(d.kategori) + lencanaStatus(d) + '</div>' +
       '<div class="kode-baris"><span class="label">NOMOR DOKUMEN:</span><span class="kode-kotak">' + esc(d.kode) + '</span></div>' +
       '<h1 class="judul-1 rata-kiri">' + esc(d.judul) + '</h1><dl class="meta-daftar">' +
-      barisMeta('Versi Dokumen', 'Versi ' + esc(d.versi)) + barisMeta('Tanggal Berlaku', tglID(d.tanggal_berlaku)) +
+      barisMeta('Bagian', esc(bagianDok(d))) + barisMeta('Versi Dokumen', 'Versi ' + esc(d.versi)) + barisMeta('Tanggal Berlaku', tglID(d.tanggal_berlaku)) +
       barisMeta('Jatuh Tempo', tglID(d.jatuh_tempo), e.lewat ? 'merah' : '') +
       barisMeta('Status Saat Ini', esc(e.status) + (e.lewat ? (lihatTerlambat() ? ' (+' + e.lewat + ' hari terlambat)' : '') : (e.sisa !== undefined ? ' (' + e.sisa + ' hari lagi)' : ''))) +
       barisMeta('Nama Penyetuju', esc(d.nama_penyetuju || '-')) + barisMeta('Tanggal Persetujuan', tglID(d.tanggal_persetujuan)) +
@@ -724,11 +781,11 @@ Views.akun = {
       '<div class="kartu"><div class="profil"><span class="avatar besar">' + ic('orang', 28) + '</span><div><h2 class="judul-2">' + esc(me.nama) + '</h2><div class="meta">' + esc(me.jabatan || '') + '</div></div></div>' +
       '<dl class="meta-daftar">' + barisMeta('Peran', esc(me.peran)) + barisMeta('NIK / Username', esc(me.nik || '-') + ' / ' + esc(me.username)) + (me.lokasi ? barisMeta('Lokasi', esc(me.lokasi)) : '') + (me.shift ? barisMeta('Shift', esc(me.shift)) : '') +
       barisMeta('Sesi berakhir', S.exp ? waktuIso(S.exp) : '-') + '</dl></div>' +
-      '<div class="kartu"><h2 class="judul-2">Pasang di layar utama</h2><p class="teks-lembut" id="info-pasang">Pasang RoadMaint Hub agar terbuka seperti aplikasi dari layar utama. Android (Chrome): tombol di bawah atau menu ⋮ → Pasang aplikasi. iPhone (Safari): tombol Bagikan → Tambahkan ke Layar Utama.</p>' +
+      '<div class="kartu"><h2 class="judul-2">Pasang di layar utama</h2><p class="teks-lembut" id="info-pasang">Pasang HaulDocs agar terbuka seperti aplikasi dari layar utama. Android (Chrome): tombol di bawah atau menu ⋮ → Pasang aplikasi. iPhone (Safari): tombol Bagikan → Tambahkan ke Layar Utama.</p>' +
       '<button type="button" class="tbl tbl-sekunder tbl-blok" id="btn-pasang" data-aksi="pasang" hidden>' + ic('unduh', 20) + 'Pasang Aplikasi</button></div>' +
       '<button type="button" class="tbl tbl-sekunder tbl-blok" data-aksi="gantiSandi">' + ic('kunci', 20) + 'Ubah Kata Sandi</button>' +
       '<button type="button" class="tbl tbl-bahaya tbl-blok" data-aksi="keluar">' + ic('keluar', 20) + 'Keluar</button>' +
-      '<p class="kaki-kecil">RoadMaint Hub (klien v' + VERSI_KLIEN + ')' + (S.v ? ' · server v' + esc(S.v) : '') + (S.ms !== undefined ? ' · respons terakhir: server ' + Math.round(S.ms) + ' ms, total ' + (S.rtt || 0) + ' ms' : '') + (Simpan.aktif ? '' : ' · penyimpanan lokal diblokir') + '</p></div>';
+      '<p class="kaki-kecil">HaulDocs (klien v' + VERSI_KLIEN + ')' + (S.v ? ' · server v' + esc(S.v) : '') + (S.ms !== undefined ? ' · respons terakhir: server ' + Math.round(S.ms) + ' ms, total ' + (S.rtt || 0) + ' ms' : '') + (Simpan.aktif ? '' : ' · penyimpanan lokal diblokir') + '</p></div>';
   },
   pasang() { if (window._pasangTunda) $('#btn-pasang').hidden = false; }
 };
@@ -770,7 +827,7 @@ const tambahHariTgl = (s, n) => { const d = new Date(msTgl(s) + n * 86400000); r
 const bolehTerbit = () => bolehAntrean();   // v1.1: Unit Head dan Admin sama-sama boleh menambah, menerbitkan, menyetujui, menarik
 function kartuAntrean(x) {
   const she = bolehTerbit();
-  return '<article class="kartu kartu-antre"><div class="baris-antara">' + lencanaKat(x.kategori) + '<span class="lencana st-menunggu">' + ic('pasir', 14) + 'Menunggu Konfirmasi</span></div>' +
+  return '<article class="kartu kartu-antre"><div class="baris-antara"><span class="antre-lencana">' + lencanaKat(x.kategori) + '<span class="lencana lencana-bagian">' + esc(x.bagian || 'Road Maintenance') + '</span></span><span class="lencana st-menunggu">' + ic('pasir', 14) + 'Menunggu Konfirmasi</span></div>' +
     '<div class="kode-baris"><span class="kode-kotak">' + esc(x.kode) + '</span><span class="lencana st-arsip">VERSI ' + esc(x.versi) + (x.versi_baru_dari_resmi ? ' · PENGGANTI' : ' · BARU') + '</span></div>' +
     '<h3 class="kartu-judul">' + esc(x.judul) + '</h3><div class="nama-file mono">' + esc(x.nama_file) + '</div>' +
     '<div class="meta">' + ukuranTeks(x.ukuran_byte) + ' · Didaftarkan Admin: <b>' + esc(x.diunggah_oleh) + '</b> (' + waktuID(x.tanggal_masuk) + ')</div>' +
@@ -937,6 +994,7 @@ Aksi.daftarkan = async (el) => {
       bidang('d-pdf', 'Unggah PDF dari perangkat (maks ' + (S.konfig.maks_ukuran_pdf_mb || 15) + ' MB)', '<input id="d-pdf" type="file" accept="application/pdf" data-ubah="pdfPilih" class="isian">', '<span id="d-pdf-info">Opsional. Jika diisi, menggantikan pilihan file di atas.</span>') +
       '<datalist id="dl-kode">' + daftarKode + '</datalist>' +
       bidang('d-kode', 'Nomor dokumen', input('d-kode', 'kode', '', { wajib: true, maks: 60, list: 'dl-kode', ph: 'MACO/PRH/23/INK/005' }), '<span id="d-info">Ikuti nomor dokumen resmi. Nomor baru = dokumen baru; nomor yang sudah ada = versi pengganti.</span>') +
+      bidang('d-bagian', 'Bagian', '<select id="d-bagian" name="bagian" class="isian">' + pilihan(BAGIAN.map((b) => [b[0], b[1]]), S.bagian !== 'semua' ? S.bagian : 'Road Maintenance') + '</select>', 'Sub-modul tempat dokumen ini tampil di menu Dokumen.') +
       bidang('d-judul', 'Judul dokumen', input('d-judul', 'judul', '', { wajib: true, maks: 200 })) +
       bidang('d-kat', 'Kategori', '<select id="d-kat" name="kategori" class="isian">' + pilihan([['IK', 'IK — Instruksi Kerja'], ['JSA', 'JSA — Job Safety Analysis'], ['Parameter', 'Parameter — Standar Teknis'], ['Materi', 'Materi Pembelajaran']], 'IK') + '</select>') +
       bidang('d-kw', 'Kata kunci pencarian (opsional)', input('d-kw', 'kata_kunci', '', { maks: 200 })) +
@@ -946,13 +1004,14 @@ Aksi.daftarkan = async (el) => {
       '<div id="d-terbit" hidden><div class="label langkah-judul">DATA PERSETUJUAN UNTUK PENERBITAN</div>' + htmlPersetujuan(hariIni()) + '</div>',
     pasang: (f) => { pasangHitungJt(f); Aksi.hitungJt(f); $('#d-kode', f).addEventListener('input', () => {
       const d = S.katalog.find((x) => String(x.kode).toUpperCase() === f.querySelector('#d-kode').value.trim().toUpperCase()), info = $('#d-info', f);
-      if (d) { $('#d-judul', f).value = d.judul; $('#d-kat', f).value = d.kategori; $('#d-kat', f).disabled = true; info.innerHTML = '<b>Versi pengganti:</b> v' + d.versi + ' → v' + (Number(d.versi) + 1); } else { $('#d-kat', f).disabled = false; info.textContent = 'Nomor baru = dokumen baru.'; }
+      if (d) { $('#d-judul', f).value = d.judul; $('#d-kat', f).value = d.kategori; $('#d-kat', f).disabled = true; $('#d-bagian', f).value = bagianDok(d); $('#d-bagian', f).disabled = true; info.innerHTML = '<b>Versi pengganti:</b> v' + d.versi + ' → v' + (Number(d.versi) + 1); } else { $('#d-kat', f).disabled = false; $('#d-bagian', f).disabled = false; info.textContent = 'Nomor baru = dokumen baru.'; }
     });
     if (el && el.dataset && el.dataset.kode) { const k = $('#d-kode', f); k.value = el.dataset.kode; k.dispatchEvent(new Event('input')); const c = $('#d-cat', f); if (c) setTimeout(() => c.focus({ preventScroll: false }), 80); }   // v1.4: dari tombol Perbarui di Dashboard
     },
     kirim: async (d, f) => {
       if (!d.file_id && !Daftar.pdf) return { galat: 'Pilih file PDF dari daftar atau unggah dari perangkat.' };
       d.kategori = $('#d-kat', f).value;
+      d.bagian = $('#d-bagian', f).value;
       if (Daftar.pdf) { d.pdf = Daftar.pdf; delete d.file_id; }
       const langsung = !!d.langsung;
       if (langsung) {   // periksa dulu agar tidak berhenti separuh jalan setelah mendaftar
@@ -960,7 +1019,7 @@ Aksi.daftarkan = async (el) => {
         if (!Terbit.bukti) return { galat: 'Unggah lampiran bukti persetujuan untuk penerbitan langsung.' };
         if (!d.konfirmasi) return { galat: 'Centang pernyataan verifikasi terlebih dahulu.' };
       }
-      const r = await Api.panggil('daftarkanDokumen', { file_id: d.file_id, pdf: d.pdf, kode: d.kode, judul: d.judul, kategori: d.kategori, kata_kunci: d.kata_kunci, link_video: d.link_video, catatan: d.catatan }, { tulis: true, senyap: true, timeout: 120000 });
+      const r = await Api.panggil('daftarkanDokumen', { file_id: d.file_id, pdf: d.pdf, kode: d.kode, judul: d.judul, kategori: d.kategori, bagian: d.bagian, kata_kunci: d.kata_kunci, link_video: d.link_video, catatan: d.catatan }, { tulis: true, senyap: true, timeout: 120000 });
       if (!r.success) return { galat: r.message };
       if (!langsung) { toast('Terdaftar sebagai versi ' + r.data.versi + '. Menunggu verifikasi & penerbitan.', 'sukses'); muatAwal({ paksa: true }).then(() => { Views.antrean.muat(); if (S.view === 'dashboard') Views.dashboard.muat(); }); return {}; }
       const t = await Api.panggil('terbitkan', { id_dokumen: r.data.id_dokumen, versi: r.data.versi, nama_penyetuju: d.nama_penyetuju, tanggal_persetujuan: d.tanggal_persetujuan, tanggal_berlaku: d.tanggal_berlaku, masa_berlaku_hari: Number(d.masa_berlaku_hari), bukti: Terbit.bukti, checksum_terverifikasi: r.data.checksum, konfirmasi: true }, { tulis: true, senyap: true, timeout: 120000 });
@@ -1121,7 +1180,7 @@ Aksi.cariAkun = (el) => { K.cariAkun = el.value; clearTimeout(_tCari); _tCari = 
 
 function tampilKredensial(daftar, judul) {
   const teks = daftar.map((k) => k.nama + ' | ' + (k.nik || '-') + ' | ' + k.username + ' | ' + k.password).join('\n');
-  const slip = daftar.map((k) => '<div class="slip"><div class="slip-kop">' + esc(S.konfig.instansi || 'RoadMaint Hub') + '<br><b>SLIP KREDENSIAL — RAHASIA</b></div><div class="slip-nama">' + esc(k.nama) + '</div><div class="meta">NIK: ' + esc(k.nik || '-') + (k.jabatan ? ' · ' + esc(k.jabatan) : '') + (k.lokasi ? ' · ' + esc(k.lokasi) : '') + (k.shift ? ' · ' + esc(k.shift) : '') + '</div>' +
+  const slip = daftar.map((k) => '<div class="slip"><div class="slip-kop">' + esc(S.konfig.instansi || 'HaulDocs') + '<br><b>SLIP KREDENSIAL — RAHASIA</b></div><div class="slip-nama">' + esc(k.nama) + '</div><div class="meta">NIK: ' + esc(k.nik || '-') + (k.jabatan ? ' · ' + esc(k.jabatan) : '') + (k.lokasi ? ' · ' + esc(k.lokasi) : '') + (k.shift ? ' · ' + esc(k.shift) : '') + '</div>' +
     '<div class="slip-baris"><span>Username</span><b class="mono">' + esc(k.username) + '</b></div><div class="slip-baris"><span>Kata sandi sementara</span><b class="mono besar">' + esc(k.password) + '</b></div><div class="slip-kaki">Berlaku sekali. Wajib diganti saat masuk pertama. Jangan dibagikan atau difoto.</div></div>').join('');
   const m = Modal.buka({ judul: judul || 'Kredensial Awal', tahan: true, isi: '<div class="catatan catatan-kritis">' + ic('awas', 22) + '<div><strong>Tampil sekali ini saja.</strong> Serahkan <b>langsung satu per satu</b> (tatap muka/slip cetak). <b>Dilarang</b> mengirim lewat grup WhatsApp/Telegram. Setelah dialog ditutup, kata sandi tidak dapat dilihat lagi.</div></div>' +
     '<div class="aksi-baris"><button type="button" class="tbl tbl-utama" data-aksi="cetakSlip">' + ic('cetak', 20) + 'Cetak Slip</button><button type="button" class="tbl tbl-sekunder" data-aksi="salinKred">' + ic('salin', 20) + 'Salin</button></div><div class="slip-grup" id="slip-grup">' + slip + '</div>' +
@@ -1354,6 +1413,8 @@ async function muatAwal(opsi) {
 function mulai() {
   Simpan.hapus('tema');                                          // v1.2: mode gelap dihapus, buang pilihan tema lama
   Simpan.hapus('ba');                                            // v1.1: menu Bahan Ajar dihapus, buang cache lamanya
+  terapkanPanel(Simpan.get('navSembunyi', false));   // v1.3: menu samping disembunyikan? (pilihan perangkat)
+  { const b = Simpan.get('bagian', 'semua'); S.bagian = (b === 'semua' || infoBagian(b)) ? b : 'semua'; }
   const tok = Simpan.get('tok', null), exp = Simpan.get('exp', 0), me = Simpan.get('me', null);
   if (tok && me && exp > Date.now()) {
     S.token = tok; S.exp = exp; S.me = me; S.ver = Simpan.get('ver', null);
