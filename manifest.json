@@ -1,8 +1,8 @@
 {
-  "name": "RoadMaint Hub",
-  "short_name": "RoadMaint",
+  "name": "HaulDocs — Dokumen Produksi Hauling",
+  "short_name": "HaulDocs",
   "lang": "id",
-  "description": "Repositori dokumen resmi Road Maintenance tambang: IK, JSA, Parameter, Materi.",
+  "description": "Repositori dokumen resmi Produksi Hauling: Road Maintenance, Hauling RTP, ROM-Port Management.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -29,4 +29,3 @@
       "purpose": "maskable"
     }
   ]
-}
