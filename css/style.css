@@ -559,3 +559,102 @@ body[data-view="login"] #app { min-height: 0; }
 @media (max-width: 389px) { .masuk-eyebrow { white-space: normal; } }   /* layar sangat sempit: label boleh 2 baris agar tidak terpotong */
 /* v1.1: kartu Perlu Review — Setujui (utama) melebar, Lihat & Tarik ringkas, label tidak terpotong */
 .aksi-review { flex-wrap: wrap; } .aksi-review .tbl { white-space: nowrap; flex: 0 0 auto; } .aksi-review .tbl-utama { flex: 1 1 auto; }
+
+/* ============================================================================
+   v1.3 HaulDocs — toolbar filter minimalis (gaya kartu toolbar gelap, palet petrol AlamTri),
+   sub-modul Bagian (tab halaman + sub-menu samping), menu samping yang bisa disembunyikan.
+   Target sentuh >= 44px di ponsel, fokus terlihat (oranye di atas petrol), tanpa atribut style (CSP).
+   ========================================================================== */
+/* sub-modul: tab bergaris bawah di atas toolbar */
+.sub-tab { display: flex; gap: 4px; border-bottom: 1px solid var(--garis); overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
+.sub-tab::-webkit-scrollbar { display: none; }
+.sub-tab-item { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 12px; background: none; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px;
+  color: var(--lembut); font: 500 15px/20px var(--huruf); white-space: nowrap; cursor: pointer; transition: color .15s, border-color .15s; }
+.sub-tab-item:hover { color: var(--primer); }
+.sub-tab-item.aktif { color: var(--primer); border-bottom-color: var(--aksen); font-weight: 600; }
+.sub-tab-item:focus-visible { outline: 2px solid var(--primer2); outline-offset: -2px; border-radius: 6px 6px 0 0; }
+.sub-tab-n { font-size: 12px; font-weight: 600; line-height: 18px; padding: 0 8px; border-radius: 999px; background: var(--dalam); color: var(--primer2); }
+.sub-tab-item.aktif .sub-tab-n { background: var(--primer); color: #fff; }
+
+/* toolbar */
+.toolbar { position: relative; overflow: hidden; color: #fff; border-radius: 14px; padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 14px;
+  background: radial-gradient(90% 140% at 100% 0%, rgba(30, 126, 115, .35) 0%, rgba(30, 126, 115, 0) 55%), linear-gradient(160deg, var(--primer2) 0%, var(--primer) 55%, var(--primer3) 100%);
+  box-shadow: var(--bayang-2); }
+.toolbar-kepala { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-bottom: 14px; border-bottom: 1px solid rgba(255, 255, 255, .1); }
+.toolbar-ikon { width: 42px; height: 42px; }
+.toolbar-teks { flex: 1 1 160px; min-width: 0; }
+.toolbar-judul { font: 600 18px/24px var(--huruf); letter-spacing: -.01em; color: #fff; margin: 0; }
+.toolbar-sub { font-size: 13px; line-height: 18px; color: var(--on-primer-redup); margin: 0; }
+.toolbar-sinkron { margin-left: auto; }
+.toolbar .sinkron { background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .12); box-shadow: none; color: var(--on-primer-redup); min-height: 40px; padding: 2px 4px 2px 12px; font-size: 13px; border-radius: 10px; }
+.toolbar .sinkron b { color: #fff; }
+.toolbar .sinkron .tbl-ikon { color: #fff; }
+.toolbar .sinkron .tbl-ikon:hover { background: rgba(255, 255, 255, .1); }
+.toolbar .sinkron.mati { background: rgba(178, 58, 36, .28); border-color: rgba(255, 180, 160, .4); color: #fff; }
+.toolbar-alat { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.toolbar :focus-visible { outline: 2px solid var(--aksen); outline-offset: 2px; }
+/* kontrol "kaca" di atas petrol */
+.tb-cari { position: relative; flex: 1 1 100%; min-width: 0; display: flex; align-items: center; }
+.tb-cari > .ic { position: absolute; left: 13px; color: rgba(255, 255, 255, .72); pointer-events: none; }
+.tb-cari input, .tb-pilih select { height: 44px; border-radius: 10px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .16); color: #fff; font: 500 15px var(--huruf); transition: background .15s, border-color .15s; }
+.tb-cari input { width: 100%; padding: 0 12px 0 40px; }
+.tb-cari input::placeholder { color: rgba(255, 255, 255, .62); }
+.tb-cari input:hover, .tb-pilih select:hover { background: rgba(255, 255, 255, .12); }
+.tb-cari input:focus, .tb-pilih select:focus { outline: 2px solid var(--aksen); outline-offset: 0; border-color: transparent; background: rgba(255, 255, 255, .12); }
+.tb-cari input::-webkit-search-cancel-button { filter: invert(1); opacity: .7; }
+.tb-pilih { position: relative; flex: none; display: flex; align-items: center; }
+.tb-pilih select { appearance: none; -webkit-appearance: none; padding: 0 38px 0 14px; cursor: pointer; }
+.tb-pilih select option { color: var(--tinta); background: #fff; }
+.tb-pilih > .ic { position: absolute; right: 12px; color: rgba(255, 255, 255, .8); pointer-events: none; }
+.tb-segmen { flex: 0 1 auto; min-width: 0; display: inline-flex; gap: 2px; padding: 3px; border-radius: 11px; background: rgba(0, 0, 0, .2); border: 1px solid rgba(255, 255, 255, .12); overflow-x: auto; scrollbar-width: none; }
+.tb-segmen::-webkit-scrollbar { display: none; }
+.tb-segmen-item { flex: none; height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: none; color: rgba(255, 255, 255, .78); font: 500 14px var(--huruf); white-space: nowrap; cursor: pointer; transition: background .15s, color .15s; }
+.tb-segmen-item:hover { color: #fff; background: rgba(255, 255, 255, .07); }
+.tb-segmen-item.aktif { background: var(--aksen); color: var(--primer3); font-weight: 600; box-shadow: 0 2px 6px rgba(0, 0, 0, .22); }
+.tb-reset { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; border-radius: 10px; background: none; border: 1px dashed rgba(255, 255, 255, .34); color: #fff; font: 500 14px var(--huruf); cursor: pointer; }
+.tb-reset:hover { background: rgba(255, 255, 255, .08); border-style: solid; }
+.tb-reset[hidden] { display: none; }
+.meta-bagian { font-weight: 600; color: var(--primer2); }
+.antre-lencana { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.lencana-bagian { background: var(--dalam); color: var(--primer2); }
+
+/* sub-menu Dokumen di navigasi samping (desktop) & tombol sembunyikan menu */
+.nav-sub, .tbl-panel { display: none; }
+@media (min-width: 600px) { .tb-cari { flex: 1 1 260px; } }
+@media (min-width: 1024px) {
+  .toolbar { padding: 18px 20px 20px; }
+  .toolbar-judul { font-size: 20px; line-height: 26px; }
+  body.ada-nav:not(.nav-sembunyi) .sub-tab { display: none; }       /* sub-modul dipilih dari menu samping; muncul di halaman bila menu disembunyikan */
+  .tbl-panel { display: inline-flex; margin-right: 2px; }
+  .nav-sub { display: flex; flex-direction: column; gap: 2px; margin: 2px 0 8px 27px; padding-left: 12px; border-left: 1px solid rgba(255, 255, 255, .14); }
+  .nav-sub-item { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--on-primer-redup); font: 500 14px/18px var(--huruf); text-align: left; cursor: pointer; transition: background .15s, color .15s; }
+  .nav-sub-item > span:first-of-type { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nav-sub-item:hover { background: rgba(255, 255, 255, .06); color: #fff; }
+  .nav-sub-item.aktif { color: #fff; background: rgba(232, 168, 70, .16); }
+  .nav-sub-item.aktif .ic { color: var(--aksen); }
+  .nav-sub-item:focus-visible { outline: 2px solid var(--aksen); outline-offset: -2px; }
+  .nav-sub-n { font-size: 12px; color: rgba(255, 255, 255, .62); font-variant-numeric: tabular-nums; }
+  .nav-bawah { transition: transform .22s ease, visibility 0s 0s; }
+  body.ada-nav #app { transition: padding-left .22s ease; }
+  body.nav-sembunyi .nav-bawah { transform: translateX(-100%); visibility: hidden; transition: transform .22s ease, visibility 0s .22s; }
+  body.ada-nav.nav-sembunyi #app { padding-left: 0; }
+  body.nav-sembunyi .toast { left: 50%; }
+}
+@media (prefers-reduced-motion: reduce) { .nav-bawah, body.ada-nav #app, .sub-tab-item, .tb-segmen-item { transition: none !important; } }
+/* v1.3 penyempurnaan pratinjau */
+.toolbar .sinkron .titik { background: #5FD0BC; box-shadow: 0 0 0 3px rgba(95, 208, 188, .18); }
+@media (max-width: 599px) {
+  .toolbar-kepala { flex-wrap: nowrap; }
+  .toolbar-teks { flex: 1 1 0; }
+  .toolbar .sinkron:not(.mati) > span:not(.titik) { display: none; }         /* ponsel: cukup titik status + tombol segarkan */
+  .toolbar .sinkron:not(.mati) { padding: 2px 2px 2px 10px; gap: 6px; }
+  .toolbar .sinkron.mati { flex-wrap: wrap; }
+  .tb-pilih { flex: 1 1 auto; } .tb-pilih select { width: 100%; }
+  .tb-segmen { flex: 1 1 100%; } .tb-segmen-item { flex: 1 0 auto; padding: 0 10px; }
+}
+@media (min-width: 1024px) {
+  .nav-sub { margin-left: 22px; padding-left: 10px; }
+  .nav-sub-item { align-items: flex-start; padding: 9px 8px; min-height: 38px; gap: 9px; }
+  .nav-sub-item > .ic { margin-top: 1px; flex: none; }
+  .nav-sub-item > span:first-of-type { white-space: normal; overflow: visible; text-overflow: clip; }   /* nama bagian utuh, boleh 2 baris */
+}
