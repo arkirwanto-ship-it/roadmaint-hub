@@ -9,7 +9,7 @@
  * ========================================================================== */
 
 const KONFIG_KLIEN = window.RM_CONFIG || {};
-const VERSI_KLIEN = '1.3';
+const VERSI_KLIEN = '1.4';
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const esc = (v) => String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -283,9 +283,11 @@ window.addEventListener('popstate', () => {
   Nav.kembali();
 });
 
+/** v1.4: label kategori. Nilai data tetap 'Parameter'; tampil 'Standard Parameter'. */
+const labelKat = (k) => k === 'Parameter' ? 'Standard Parameter' : String(k || '');
 const KAT = {
   IK: { kls: 'kat-ik', ikon: 'ceklis', label: 'IK' }, JSA: { kls: 'kat-jsa', ikon: 'perisai', label: 'JSA' },
-  Parameter: { kls: 'kat-param', ikon: 'penggaris', label: 'PARAMETER' }, Materi: { kls: 'kat-materi', ikon: 'buku', label: 'MATERI' }
+  Parameter: { kls: 'kat-param', ikon: 'penggaris', label: 'STANDARD PARAMETER' }, Materi: { kls: 'kat-materi', ikon: 'buku', label: 'MATERI' }
 };
 /** v1.1: peran SHE dihapus. Antrean (dan dokumen Menunggu) = Unit Head & Admin; Dashboard = Group Leader, Unit Head, Admin. Operator (Pengguna) hanya Katalog. */
 const bolehAntrean = () => !!S.me && ['Section Head', 'Unit Head', 'Admin'].indexOf(S.me.peran) >= 0;   // v1.2: + Section Head
@@ -298,11 +300,11 @@ const adalahAdmin = () => S.me && S.me.peran === 'Admin';
 const panelTersembunyi = () => document.body.classList.contains('nav-sembunyi');
 function tombolPanel() {
   const t = panelTersembunyi();
-  return '<button type="button" class="tbl-ikon tajuk-btn tbl-panel" data-aksi="togglePanel" aria-controls="nav" aria-expanded="' + !t + '" aria-label="' + (t ? 'Tampilkan' : 'Sembunyikan') + ' menu samping" title="' + (t ? 'Tampilkan' : 'Sembunyikan') + ' menu samping">' + ic('panel', 22) + '</button>';
+  return '<button type="button" class="tbl-ikon tajuk-btn tbl-panel" data-aksi="togglePanel" aria-controls="nav" aria-expanded="' + !t + '" aria-label="' + (t ? 'Lebarkan' : 'Ringkas') + ' menu samping" title="' + (t ? 'Lebarkan' : 'Ringkas') + ' menu samping">' + ic('panel', 22) + '</button>';
 }
 function terapkanPanel(sembunyi) {
   document.body.classList.toggle('nav-sembunyi', !!sembunyi);
-  const b = $('.tbl-panel'); if (b) { b.setAttribute('aria-expanded', String(!sembunyi)); const t = (sembunyi ? 'Tampilkan' : 'Sembunyikan') + ' menu samping'; b.setAttribute('aria-label', t); b.title = t; }
+  const b = $('.tbl-panel'); if (b) { b.setAttribute('aria-expanded', String(!sembunyi)); const t = (sembunyi ? 'Lebarkan' : 'Ringkas') + ' menu samping'; b.setAttribute('aria-label', t); b.title = t; }
 }
 Aksi.togglePanel = () => { const s = !panelTersembunyi(); terapkanPanel(s); Simpan.set('navSembunyi', s); };
 function hitungBagian() { const h = { semua: S.katalog.length }; BAGIAN.forEach((b) => { h[b[0]] = 0; }); S.katalog.forEach((d) => { h[bagianDok(d)]++; }); return h; }
@@ -349,7 +351,7 @@ const Render = {
     if (bolehAntrean()) item.push(['antrean', 'Antrean', 'ceklis']);
     if (adalahAdmin()) item.push(['kelola', 'Pengaturan', 'atur', 'akhir']);     // v1.3: Kelola -> Pengaturan, ditaruh paling bawah
     item.push(['akun', 'Akun', 'orang', adalahAdmin() ? '' : 'akhir']);
-    el.innerHTML = item.map((i) => '<button type="button" class="nav-item' + (i[0] === aktif ? ' aktif' : '') + (i[3] ? ' nav-akhir' : '') + '" data-aksi="nav" data-arg="' + i[0] + '"' + (i[0] === aktif ? ' aria-current="page"' : '') + '>' +
+    el.innerHTML = item.map((i) => '<button type="button" class="nav-item' + (i[0] === aktif ? ' aktif' : '') + (i[3] ? ' nav-akhir' : '') + '" data-aksi="nav" data-arg="' + i[0] + '" data-label="' + esc(i[1]) + '"' + (i[0] === aktif ? ' aria-current="page"' : '') + '>' +
       '<span class="nav-ikon">' + ic(i[2], 24) + (i[0] === 'antrean' && S.jumlahAntrean ? '<span class="nav-lencana" aria-label="' + S.jumlahAntrean + ' menunggu">' + S.jumlahAntrean + '</span>' : '') + '</span>' +
       '<span class="nav-label">' + esc(i[1]) + '</span></button>' + (i[0] === 'katalog' ? navSub(aktif) : '')).join('');
   },
@@ -399,9 +401,9 @@ function kartuDok(d) {
   const pisah = '<span class="meta-pisah" aria-hidden="true">·</span>';
   const bg = S.bagian === 'semua' ? '<span class="meta-bagian">' + esc(bagianDok(d)) + '</span>' + pisah : '';   // v1.3
   let meta;
-  if (e.status === 'Menunggu Konfirmasi') meta = esc(d.kategori) + pisah + 'Versi ' + esc(d.versi) + pisah + 'Menunggu penerbitan';
+  if (e.status === 'Menunggu Konfirmasi') meta = esc(labelKat(d.kategori)) + pisah + 'Versi ' + esc(d.versi) + pisah + 'Menunggu penerbitan';
   else {
-    meta = esc(d.kategori) + pisah + 'Versi ' + esc(d.versi) + pisah + 'Berlaku s.d. ' + tglID(d.jatuh_tempo);
+    meta = esc(labelKat(d.kategori)) + pisah + 'Versi ' + esc(d.versi) + pisah + 'Berlaku s.d. ' + tglID(d.jatuh_tempo);
     if (e.lewat && lihatTerlambat()) meta += pisah + '<span class="telat' + (e.kritis ? '' : ' amber') + '">Terlambat ' + e.lewat + ' hari</span>';
   }
   meta = bg + meta;
@@ -424,7 +426,6 @@ Views.login = {
       '<aside class="masuk-merek" aria-label="Tentang HaulDocs"><div class="masuk-merek-isi">' +
       '<div class="masuk-logo">' + LOGO_RM + '<span class="masuk-logo-teks">Haul<span class="emas">Docs</span></span></div>' +
       '<div class="masuk-eyebrow">' + ic('perisaiCek', 16) + 'Otoritas Dokumen Operasional Produksi Hauling</div>' +
-      '<h2 class="masuk-slogan">Satu sumber resmi untuk dokumen Produksi Hauling.</h2>' +
       '<ul class="masuk-fitur">' + kat.map((k) => '<li><span class="masuk-fitur-ikon">' + ic(k[0], 20) + '</span><span><b>' + k[1] + '</b><small>' + k[2] + '</small></span></li>').join('') + '</ul></div>' +
       '<p class="masuk-instansi">' + esc(S.konfig.instansi || 'Produksi Hauling') + '</p></aside>' +
       '<div class="masuk-panel"><div class="masuk-form">' +
@@ -555,7 +556,7 @@ function daftarTersaring() {
     if (S.st === 'review' && e.status.indexOf('Perlu Review') !== 0) return false;
     if (S.st === 'menunggu' && e.status !== 'Menunggu Konfirmasi') return false;
     if (!q.length) return true;
-    const h = norm(d.kode + ' ' + d.judul + ' ' + (d.kata_kunci || '') + ' ' + d.kategori + ' ' + bagianDok(d));
+    const h = norm(d.kode + ' ' + d.judul + ' ' + (d.kata_kunci || '') + ' ' + labelKat(d.kategori) + ' ' + bagianDok(d));
     return q.every((t) => h.indexOf(t) >= 0);
   }).sort((a, b) => peringkat(a) - peringkat(b) || String(a.kode).localeCompare(String(b.kode)));
 }
@@ -574,7 +575,7 @@ function tabBagian() {
 }
 function chipKategori() {   // nama lama dipertahankan; v1.3 = isi <select> kategori
   const hit = { semua: 0 }; dalamBagian().forEach((d) => { hit.semua++; hit[d.kategori] = (hit[d.kategori] || 0) + 1; });
-  return [['semua', 'Semua kategori'], ['IK', 'IK'], ['JSA', 'JSA'], ['Parameter', 'Parameter'], ['Materi', 'Materi']]
+  return [['semua', 'Semua kategori'], ['IK', 'IK'], ['JSA', 'JSA'], ['Parameter', 'Standard Parameter'], ['Materi', 'Materi']]
     .map((k) => '<option value="' + k[0] + '"' + (S.kat === k[0] ? ' selected' : '') + '>' + k[1] + ' (' + (hit[k[0]] || 0) + ')</option>').join('');
 }
 function chipStatus() {     // v1.3 = tombol segmen status
@@ -996,7 +997,7 @@ Aksi.daftarkan = async (el) => {
       bidang('d-kode', 'Nomor dokumen', input('d-kode', 'kode', '', { wajib: true, maks: 60, list: 'dl-kode', ph: 'MACO/PRH/23/INK/005' }), '<span id="d-info">Ikuti nomor dokumen resmi. Nomor baru = dokumen baru; nomor yang sudah ada = versi pengganti.</span>') +
       bidang('d-bagian', 'Bagian', '<select id="d-bagian" name="bagian" class="isian">' + pilihan(BAGIAN.map((b) => [b[0], b[1]]), S.bagian !== 'semua' ? S.bagian : 'Road Maintenance') + '</select>', 'Sub-modul tempat dokumen ini tampil di menu Dokumen.') +
       bidang('d-judul', 'Judul dokumen', input('d-judul', 'judul', '', { wajib: true, maks: 200 })) +
-      bidang('d-kat', 'Kategori', '<select id="d-kat" name="kategori" class="isian">' + pilihan([['IK', 'IK — Instruksi Kerja'], ['JSA', 'JSA — Job Safety Analysis'], ['Parameter', 'Parameter — Standar Teknis'], ['Materi', 'Materi Pembelajaran']], 'IK') + '</select>') +
+      bidang('d-kat', 'Kategori', '<select id="d-kat" name="kategori" class="isian">' + pilihan([['IK', 'IK — Instruksi Kerja'], ['JSA', 'JSA — Job Safety Analysis'], ['Parameter', 'Standard Parameter — Standar Teknis'], ['Materi', 'Materi Pembelajaran']], 'IK') + '</select>') +
       bidang('d-kw', 'Kata kunci pencarian (opsional)', input('d-kw', 'kata_kunci', '', { maks: 200 })) +
       bidang('d-vid', 'Tautan video (opsional, https://)', input('d-vid', 'link_video', '', { tipe: 'url', maks: 500 })) +
       bidang('d-cat', 'Catatan perubahan (wajib untuk versi pengganti)', '<textarea id="d-cat" name="catatan" rows="2" maxlength="500" class="isian"></textarea>') +
@@ -1070,7 +1071,7 @@ function batangKat(nama, k) {
   const bagian = [['resmi', 'resmi'], ['review', 'perlu review'], ['kritis', 'kritis'], ['menunggu', 'menunggu']].filter((x) => k[x[0]]);
   const ket = tot ? bagian.map((x) => k[x[0]] + ' ' + x[1]).join(' · ') : 'belum ada dokumen';
   const seg = tot ? bagian.map((x) => '<i class="rk-s-' + x[0] + '" data-lebar="' + (100 * k[x[0]] / tot).toFixed(2) + '"></i>').join('') : '';   // CSP melarang atribut style: lebar dipasang lewat JS (pasang)
-  return '<div><div class="baris-antara"><span><b>' + esc(nama) + '</b>' + (tot ? ' · ' + tot + ' dokumen' : '') + '</span><span>' + esc(ket) + '</span></div><div class="rk-bar" role="img" aria-label="' + esc(nama + ': ' + ket) + '">' + seg + '</div></div>';
+  return '<div><div class="baris-antara"><span><b>' + esc(labelKat(nama)) + '</b>' + (tot ? ' · ' + tot + ' dokumen' : '') + '</span><span>' + esc(ket) + '</span></div><div class="rk-bar" role="img" aria-label="' + esc(labelKat(nama) + ': ' + ket) + '">' + seg + '</div></div>';
 }
 function barisPrioritas(x, i) {
   const kritis = x.status.indexOf('Kritis') > 0;
