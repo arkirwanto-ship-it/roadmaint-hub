@@ -658,3 +658,38 @@ body[data-view="login"] #app { min-height: 0; }
   .nav-sub-item > .ic { margin-top: 1px; flex: none; }
   .nav-sub-item > span:first-of-type { white-space: normal; overflow: visible; text-overflow: clip; }   /* nama bagian utuh, boleh 2 baris */
 }
+
+/* ============================================================================
+   v1.4 — warna navigasi sesuai palet unggahan pemilik (#003952 → #014860 → #025D72 → #04798B).
+   Ujung gradasi dihentikan di #036A7E: pada #04798B label menu hanya 3,07:1 (gagal WCAG AA).
+   Label navigasi #DDEAF0 → kontras ≥ 5,08:1 di seluruh gradasi; label aktif putih ≥ 6,2:1.
+   Menu samping yang "disembunyikan" kini menjadi rel ikon 76px (modul utama tetap terlihat + tooltip).
+   ========================================================================== */
+:root { --nav-g1: #003952; --nav-g2: #014860; --nav-g3: #025D72; --nav-g4: #036A7E; --lebar-rel: 76px; }
+.nav-bawah { --on-primer-redup: #DDEAF0; background: linear-gradient(90deg, var(--nav-g1) 0%, var(--nav-g2) 45%, var(--nav-g3) 80%, var(--nav-g4) 100%); }   /* ponsel: memanjang = arah gradasi */
+@media (min-width: 1024px) {
+  .nav-bawah { background: linear-gradient(180deg, var(--nav-g1) 0%, var(--nav-g2) 45%, var(--nav-g3) 80%, var(--nav-g4) 100%); box-shadow: inset -1px 0 0 rgba(255, 255, 255, .06); }
+  .nav-bawah::before { color: rgba(221, 234, 240, .62); }
+  .nav-item.aktif { background: rgba(255, 255, 255, .12); }
+  .nav-sub { border-left-color: rgba(221, 234, 240, .18); }
+  .nav-sub-n { color: rgba(221, 234, 240, .7); }
+
+  /* rel ikon (menggantikan "sembunyi total" v1.3) */
+  .nav-bawah { overflow-x: hidden; transition: width .22s ease, padding .22s ease; }
+  body.nav-sembunyi .nav-bawah { transform: none; visibility: visible; width: var(--lebar-rel); padding: 16px 12px 20px; overflow: visible; transition: width .22s ease, padding .22s ease; }
+  body.ada-nav.nav-sembunyi #app { padding-left: var(--lebar-rel); }
+  body.nav-sembunyi .nav-bawah::before { content: ""; padding: 0; height: 2px; }
+  body.nav-sembunyi .nav-item { justify-content: center; gap: 0; padding: 0; min-height: 52px; position: relative; }
+  body.nav-sembunyi .nav-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }   /* tetap dibaca pembaca layar */
+  body.nav-sembunyi .nav-sub { display: none; }
+  body.nav-sembunyi .nav-item.aktif { background: rgba(255, 255, 255, .1); }
+  body.nav-sembunyi .nav-ikon { width: 40px; height: 40px; border-radius: 11px; }
+  body.nav-sembunyi .nav-item.nav-akhir:not(.nav-akhir + .nav-akhir) { margin-top: auto; }
+  /* tooltip nama modul */
+  body.nav-sembunyi .nav-item::after { content: attr(data-label); position: absolute; left: calc(100% + 14px); top: 50%; transform: translate(-4px, -50%); z-index: 60;
+    background: var(--primer3); color: #fff; padding: 7px 12px; border-radius: 8px; font: 500 13px/18px var(--huruf); white-space: nowrap; box-shadow: var(--bayang-3);
+    opacity: 0; pointer-events: none; transition: opacity .12s ease, transform .12s ease; }
+  body.nav-sembunyi .nav-item:hover::after, body.nav-sembunyi .nav-item:focus-visible::after { opacity: 1; transform: translate(0, -50%); }
+  body.nav-sembunyi .toast { left: calc(50% + var(--lebar-rel) / 2); }
+}
+@media (prefers-reduced-motion: reduce) { .nav-bawah, body.nav-sembunyi .nav-item::after { transition: none !important; } }
